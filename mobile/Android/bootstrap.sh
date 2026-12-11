@@ -21,8 +21,8 @@ ANDROID_DIR="$(cd "$(dirname "$0")" && pwd)"
 SDK_ROOT="${SDK_ROOT:-$HOME/sdk}"
 mkdir -p "$SDK_ROOT" "$HOME/.gradle" "$HOME/.android"
 
-# BUBBLE_LIB: the bash lib that defines `bubble`; `make bootstrap` passes
-# it from the untracked local.mk at the repo root.
+# BUBBLE_LIB: the bash lib that runs a command in the Debian chroot;
+# `make bootstrap` passes it from the untracked local.mk at the repo root.
 BUBBLE_LIB="${BUBBLE_LIB:-}"
 USE_BUBBLE="${USE_BUBBLE:-1}"
 if [ "$USE_BUBBLE" = "1" ] && { [ -z "$BUBBLE_LIB" ] || [ ! -f "$BUBBLE_LIB" ]; }; then
@@ -33,18 +33,18 @@ if [ "$USE_BUBBLE" = "1" ] && { [ -z "$BUBBLE_LIB" ] || [ ! -f "$BUBBLE_LIB" ]; 
 fi
 
 # in_chroot CMD ARGS...
-# Runs the given command either inside the bubble or directly, with
+# Runs the given command in the Debian chroot or directly, with
 # $SDK_ROOT, $HOME/.gradle, $HOME/.android and the project root bound in.
 in_chroot() {
     if [ "$USE_BUBBLE" = "1" ]; then
         # shellcheck disable=SC1090
         BUBBLE_BINDS=("$SDK_ROOT" "$HOME/.gradle" "$HOME/.android" "$ANDROID_DIR")
-        # bubble.sh is bash; we re-exec ourselves through bash to source it.
+        # The chroot lib is bash; we re-exec ourselves through bash to source it.
         BUBBLE_LIB="$BUBBLE_LIB" SDK_ROOT="$SDK_ROOT" ANDROID_DIR="$ANDROID_DIR" \
         bash -c '
             set -eu
             BUBBLE_BINDS=("$SDK_ROOT" "$HOME/.gradle" "$HOME/.android" "$ANDROID_DIR")
-            # bubble defaults: no audio, no camera, host net (gradle needs maven).
+            # Chroot defaults: no audio, no camera, host net (gradle needs maven).
             . "$BUBBLE_LIB"
             bubble "$@"
         ' bash "$@"

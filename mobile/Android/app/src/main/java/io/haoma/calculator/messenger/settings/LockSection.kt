@@ -1,9 +1,7 @@
 package io.haoma.calculator.messenger.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,10 +40,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.window.PopupProperties
 import io.haoma.calculator.messenger.CtaButton
 import io.haoma.calculator.messenger.DirtyBar
-import io.haoma.calculator.messenger.HaomaDropdownItem
+import io.haoma.calculator.messenger.HaomaDropdown
 import io.haoma.calculator.messenger.HaomaPalette
 import io.haoma.calculator.messenger.HaomaTextField
 import io.haoma.calculator.messenger.LockSettings
@@ -160,13 +156,13 @@ internal fun LockSection(store: MessengerStore, onBack: () -> Unit) {
                     fontFamily = FontFamily.Monospace,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                EnumDropdown(
+                HaomaDropdown(
                     label = PRESET_QUESTION,
+                    value = PRESET_LABELS[presetIndex],
                     options = PRESET_LABELS,
-                    currentIndex = presetIndex,
                     onPick = { newIdx ->
                         val savedIdx = presetIndexOf(snapshot.threatProfile)
-                        if (newIdx == savedIdx || saving) return@EnumDropdown
+                        if (newIdx == savedIdx || saving) return@HaomaDropdown
                         
                         
                         presetIndex = newIdx
@@ -221,10 +217,10 @@ internal fun LockSection(store: MessengerStore, onBack: () -> Unit) {
             }
 
             Section(label = "Idle") {
-                EnumDropdown(
+                HaomaDropdown(
                     label = "Idle action",
+                    value = IDLE_LABELS[idleIndex],
                     options = IDLE_LABELS,
-                    currentIndex = idleIndex,
                     onPick = { idleIndex = it; if (error != null) error = null },
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -244,10 +240,10 @@ internal fun LockSection(store: MessengerStore, onBack: () -> Unit) {
             }
 
             Section(label = "Panic") {
-                EnumDropdown(
+                HaomaDropdown(
                     label = "Panic action",
+                    value = PANIC_LABELS[panicIndex],
                     options = PANIC_LABELS,
-                    currentIndex = panicIndex,
                     onPick = { panicIndex = it; if (error != null) error = null },
                 )
             }
@@ -445,63 +441,6 @@ internal fun LockSection(store: MessengerStore, onBack: () -> Unit) {
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun EnumDropdown(
-    label: String,
-    options: List<String>,
-    currentIndex: Int,
-    onPick: (Int) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = label,
-            color = HaomaPalette.FG_LINK,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Box {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = true }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = options[currentIndex],
-                    color = HaomaPalette.BTN_GIVE,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(text = "▾", color = HaomaPalette.FG_LINK, fontSize = 14.sp)
-            }
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    surface = HaomaPalette.BG_BAR,
-                    onSurface = HaomaPalette.FG_PRIMARY,
-                ),
-            ) {
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    properties = PopupProperties(focusable = false),
-                ) {
-                    options.forEachIndexed { idx, lbl ->
-                        HaomaDropdownItem(
-                            label = lbl,
-                            selected = idx == currentIndex,
-                            onClick = { onPick(idx); expanded = false },
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -1044,22 +983,22 @@ private fun UnlockKeysDialog(
             title = { Text("Unlock keys", color = HaomaPalette.FG_PRIMARY) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlyphDropdown(
+                    HaomaDropdown(
                         label = "Enter pattern key",
+                        value = pattern,
                         options = patternOptions,
-                        currentValue = pattern,
-                    ) { pattern = it; if (error != null) error = null }
-                    GlyphDropdown(
+                    ) { pattern = patternOptions[it]; if (error != null) error = null }
+                    HaomaDropdown(
                         label = "Enter PIN key",
+                        value = pin,
                         options = pinOptions,
-                        currentValue = pin,
-                    ) { pin = it; if (error != null) error = null }
-                    GlyphDropdown(
+                    ) { pin = pinOptions[it]; if (error != null) error = null }
+                    
+                    HaomaDropdown(
                         label = "Bypass lock key",
-                        options = bypassOptions,
-                        currentValue = bypass,
-                        emptyLabel = "Disabled",
-                    ) { bypass = it; if (error != null) error = null }
+                        value = bypass.ifEmpty { "Disabled" },
+                        options = bypassOptions.map { it.ifEmpty { "Disabled" } },
+                    ) { bypass = bypassOptions[it]; if (error != null) error = null }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "When in calculator — long tap the key to start entering the unlock sequence.",
@@ -1119,65 +1058,5 @@ private fun UnlockKeysDialog(
             },
             containerColor = HaomaPalette.BG_BAR,
         )
-    }
-}
-
-
-@Composable
-private fun GlyphDropdown(
-    label: String,
-    options: List<String>,
-    currentValue: String,
-    emptyLabel: String = "",
-    onPick: (String) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    fun render(v: String): String = if (v.isEmpty()) emptyLabel else v
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = label,
-            color = HaomaPalette.FG_LINK,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Box {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = true }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = render(currentValue),
-                    color = HaomaPalette.BTN_GIVE,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(text = "▾", color = HaomaPalette.FG_LINK, fontSize = 14.sp)
-            }
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    surface = HaomaPalette.BG_BAR,
-                    onSurface = HaomaPalette.FG_PRIMARY,
-                ),
-            ) {
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    properties = PopupProperties(focusable = false),
-                ) {
-                    options.forEach { opt ->
-                        HaomaDropdownItem(
-                            label = render(opt),
-                            selected = opt == currentValue,
-                            onClick = { onPick(opt); expanded = false },
-                        )
-                    }
-                }
-            }
-        }
     }
 }

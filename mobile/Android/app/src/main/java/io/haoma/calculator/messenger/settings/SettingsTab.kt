@@ -1,15 +1,11 @@
 package io.haoma.calculator.messenger.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -22,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.haoma.calculator.messenger.HaomaPalette
 import io.haoma.calculator.messenger.MessengerStore
+import io.haoma.calculator.messenger.SettingsRow
 import io.haoma.calculator.messenger.openSettingsSection
 
 
@@ -59,39 +56,5 @@ private fun TabHeader(title: String, store: MessengerStore) {
             modifier = Modifier.weight(1f),
         )
         io.haoma.calculator.messenger.calls.CallChip(store = store)
-    }
-}
-
-@Composable
-private fun SettingsRow(label: String, hint: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = label,
-                color = HaomaPalette.FG_PRIMARY,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (hint.isNotEmpty()) {
-                Text(
-                    text = hint,
-                    color = HaomaPalette.FG_SECONDARY,
-                    fontSize = 13.sp,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = "›",
-            color = HaomaPalette.FG_LINK,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-        )
     }
 }

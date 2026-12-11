@@ -1,22 +1,22 @@
 .DEFAULT_GOAL := help
 
-.PHONY: linux _linux linux-release _linux-release tools _tools android android-bins _android-bins android-release android-streams tor-rebuild tor-verify streams-deps streams-verify cross-verify clean help test test-backend test-frontend test-android test-streams test-tools lint _lint fmt check rig wire-corpus
+.PHONY: linux _linux linux-release _linux-release tools _tools android android-bins _android-bins android-qa android-release android-streams tor-rebuild tor-verify streams-deps streams-verify cross-verify clean help test test-backend test-frontend test-android test-streams test-tools lint _lint fmt check rig wire-corpus
 
 ROOT      := $(CURDIR)
 BINS      := $(ROOT)/tmp/bins
 ANDROID   := $(ROOT)/mobile/Android
 APK_DEBUG   := $(ANDROID)/app/build/outputs/apk/debug/app-debug.apk
 APK_RELEASE := $(ANDROID)/app/build/outputs/apk/release/app-release.apk
+APK_QA      := $(ANDROID)/app/build/outputs/apk/qa/app-qa.apk
 
 # Tor cross-compile recipe + the committed binary it produces.
 TOR_BUILD     := $(ROOT)/mobile/tor-build
 TOR_JNILIBS   := $(ANDROID)/app/src/main/jniLibs
 TOR_LOCKFILE  := $(ANDROID)/app/tor-prebuilt.lock
 
-# The NDK is glibc-linked; on a musl host the NDK targets run inside a
-# Debian chroot through BUBBLE_LIB, a bash lib that defines
-# `bubble <cmd>` and reads the BUBBLE_BINDS array. Its path is a machine
-# value: set BUBBLE_LIB in the untracked local.mk at the repo root.
+# The NDK is glibc-linked; on a musl host the NDK targets run in a
+# Debian chroot through the bash lib at BUBBLE_LIB. Set its path in the
+# untracked local.mk at the repo root.
 -include $(ROOT)/local.mk
 BUBBLE_CHECK = @test -n "$(BUBBLE_LIB)" && test -f "$(BUBBLE_LIB)" \
 	|| (echo "FATAL: BUBBLE_LIB is not set or missing ('$(BUBBLE_LIB)'); set it in local.mk"; exit 1)
@@ -42,8 +42,7 @@ ANDROID_GOBINS := $(ANDROID)/app/build/go-bins/arm64-v8a
 # -ldflags "-X". Dev builds get `git describe --tags --dirty --always`
 # (e.g. v0.0.20-beta-3-g9d2fa11 or v0.0.20-beta-3-g9d2fa11-dirty);
 # tools/release.sh overrides with the clean tag (VERSION=$TAG).
-# Fallback "dev" keeps things working in a non-git tree (rsync'd
-# public tree before tagging, throwaway docker builds, etc).
+# Outside a git tree the version is "dev".
 VERSION       ?= $(shell git describe --tags --dirty --always 2>/dev/null || echo dev)
 GO_LDFLAGS    := -s -w -X main.version=$(VERSION)
 GO_BUILD_FLAGS = -ldflags="$(GO_LDFLAGS)" -trimpath
@@ -174,6 +173,14 @@ android: android-bins ## cross-compile, build the APK, stage it in tmp/bins/
 	$(MAKE) -C $(ANDROID) VERSION=$(VERSION) build
 	cp $(APK_DEBUG) $(BINS)/haoma-debug.apk
 	@ls -la $(BINS)/haoma-debug.apk
+
+# The release config (R8 on) signed with the debug key: installs over
+# the debug APK and keeps its data, for a phone test of the shrunk code.
+android-qa: android-bins ## release-config APK with the debug key, staged in tmp/bins/
+	mkdir -p $(BINS)
+	$(MAKE) -C $(ANDROID) VERSION=$(VERSION) qa
+	cp $(APK_QA) $(BINS)/haoma-qa.apk
+	@ls -la $(BINS)/haoma-qa.apk
 
 # Signed release APK. Requires HAOMA_RELEASE_KEYSTORE +
 # HAOMA_RELEASE_STORE_PASSWORD + HAOMA_RELEASE_KEY_PASSWORD env vars set

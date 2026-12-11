@@ -30,7 +30,7 @@ ifneq ($(NDK_REQUIRED_REVISION), $(NDK_REVISION))
  $(warning WARNING: NDK $(NDK_REQUIRED_REVISION) required for reproducible builds, $(NDK_REVISION) is installed.)
 endif
 
-# arm64-v8a only for v1; other ABIs would need their own
+# arm64-v8a only; other ABIs would need their own
 # `ifneq ($(filter ...),)` blocks (see tor-build/Makefile for the
 # template). minSdk on the app is 26, but android-21 is used here to
 # match tor-build's pin and keep one toolchain across both recipes.

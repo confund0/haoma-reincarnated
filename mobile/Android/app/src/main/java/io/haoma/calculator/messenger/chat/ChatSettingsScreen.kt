@@ -3,7 +3,6 @@ package io.haoma.calculator.messenger.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,18 +31,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.haoma.calculator.messenger.ChatEntry
 import io.haoma.calculator.messenger.ChatKind
 import io.haoma.calculator.messenger.CtaButton
 import io.haoma.calculator.messenger.DangerButton
 import io.haoma.calculator.messenger.DirtyBar
-import io.haoma.calculator.messenger.HaomaDropdownItem
+import io.haoma.calculator.messenger.HaomaDropdown
 import io.haoma.calculator.messenger.HaomaPalette
 import io.haoma.calculator.messenger.HaomaTextField
 import io.haoma.calculator.messenger.MessengerStore
@@ -129,8 +125,9 @@ fun ChatSettingsScreen(
             }
 
             Section(label = "Disappearing messages") {
-                RetentionDropdown(
-                    currentIndex = retentionIndex,
+                HaomaDropdown(
+                    value = retentionLevels[retentionIndex].label,
+                    options = retentionLevels.map { it.label },
                     onPick = { retentionIndex = it },
                 )
             }
@@ -227,54 +224,6 @@ private fun Header(title: String, store: MessengerStore, onBack: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         io.haoma.calculator.messenger.calls.CallChip(store = store)
-    }
-}
-
-@Composable
-private fun RetentionDropdown(currentIndex: Int, onPick: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = retentionLevels[currentIndex].label,
-                color = HaomaPalette.BTN_GIVE,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = "▾",
-                color = HaomaPalette.FG_LINK,
-                fontSize = 14.sp,
-            )
-        }
-        MaterialTheme(
-            colorScheme = darkColorScheme(
-                surface = HaomaPalette.BG_BAR,
-                onSurface = HaomaPalette.FG_PRIMARY,
-            ),
-        ) {
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                properties = PopupProperties(focusable = false),
-            ) {
-                retentionLevels.forEachIndexed { idx, lvl ->
-                    HaomaDropdownItem(
-                        label = lvl.label,
-                        selected = idx == currentIndex,
-                        onClick = { onPick(idx); expanded = false },
-                    )
-                }
-            }
-        }
     }
 }
 

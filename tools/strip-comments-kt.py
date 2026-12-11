@@ -6,8 +6,8 @@
 #     copyright / SPDX header (case-insensitive substring match).
 #   - Annotation-shaped comments (none in Kotlin land — we just keep
 #     license headers).
-#   - A //haoma:* line comment (this repo's own directive form, see
-#     CLAUDE.md), kept whole through the newline. "// haoma: x" (a
+#   - A //haoma:* line comment (this repo's own directive form), kept
+#     whole through the newline. "// haoma: x" (a
 #     space after the slashes) is not a directive and is stripped.
 #
 # Everything else — KDoc /** */, line // comments, block /* */ — is
@@ -207,10 +207,9 @@ def strip(src: str) -> str:
                 template_depth += 1
                 out.append("${")
                 i += 2
-                state = 2  # but on close-} we should return to 4
-                # workaround: extend state-2 to remember "return to" ?
-                # Multi-line raw strings rarely contain "${" with code
-                # that contains // — accept the small risk.
+                state = 2
+                # A ${ in a raw string returns to state 2, not 4. Code
+                # there with // is rare; the risk is accepted.
                 continue
             out.append(c)
             i += 1

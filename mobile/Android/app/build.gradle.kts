@@ -35,6 +35,11 @@ android {
         
         versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "dev"
         versionCode = versionCodeFromTag(versionName)
+        
+        
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     
@@ -55,7 +60,7 @@ android {
             isMinifyEnabled = false
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -63,6 +68,13 @@ android {
             if (!releaseKeystorePath.isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
+        }
+        
+        
+        create("qa") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 
@@ -108,9 +120,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     debugImplementation("androidx.compose.ui:ui-tooling")
-
-    
-    implementation("androidx.emoji2:emoji2-emojipicker:1.4.0")
 
     
     implementation("io.coil-kt:coil-compose:2.7.0")

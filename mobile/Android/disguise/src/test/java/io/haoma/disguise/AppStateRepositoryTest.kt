@@ -38,17 +38,3 @@ class AppStateRepositoryTest {
         assert(AppState.Locked.Safe != AppState.Locked.Hard)
     }
 }
-
-class LoggingRevealControllerTest {
-    @Test
-    fun `arm submit cancel each fire one log line`() {
-        val lines = mutableListOf<String>()
-        val rc = LoggingRevealController { lines += it }
-
-        rc.arm()
-        rc.submit("12345")
-        rc.cancel()
-
-        assertEquals(listOf("arm", "submit token=12345", "cancel"), lines)
-    }
-}

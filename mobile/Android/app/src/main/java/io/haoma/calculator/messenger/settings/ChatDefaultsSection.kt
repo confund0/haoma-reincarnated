@@ -18,10 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,15 +29,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import io.haoma.calculator.messenger.ChatDefaultsSettings
 import io.haoma.calculator.messenger.CtaButton
 import io.haoma.calculator.messenger.DirtyBar
-import io.haoma.calculator.messenger.HaomaDropdownItem
+import io.haoma.calculator.messenger.HaomaDropdown
 import io.haoma.calculator.messenger.HaomaPalette
 import io.haoma.calculator.messenger.MessengerStore
 import io.haoma.calculator.messenger.Section
@@ -91,8 +86,9 @@ internal fun ChatDefaultsSection(store: MessengerStore, onBack: () -> Unit) {
 
         Column(modifier = Modifier.weight(1f).verticalScroll(scrollState)) {
             Section(label = "Disappearing messages") {
-                RetentionDropdown(
-                    currentIndex = retentionIndex,
+                HaomaDropdown(
+                    value = retentionLevels[retentionIndex].label,
+                    options = retentionLevels.map { it.label },
                     onPick = { retentionIndex = it; if (error != null) error = null },
                 )
             }
@@ -147,50 +143,6 @@ internal fun ChatDefaultsSection(store: MessengerStore, onBack: () -> Unit) {
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun RetentionDropdown(currentIndex: Int, onPick: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = retentionLevels[currentIndex].label,
-                color = HaomaPalette.BTN_GIVE,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Text(text = "▾", color = HaomaPalette.FG_LINK, fontSize = 14.sp)
-        }
-        MaterialTheme(
-            colorScheme = darkColorScheme(
-                surface = HaomaPalette.BG_BAR,
-                onSurface = HaomaPalette.FG_PRIMARY,
-            ),
-        ) {
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                properties = PopupProperties(focusable = false),
-            ) {
-                retentionLevels.forEachIndexed { idx, lvl ->
-                    HaomaDropdownItem(
-                        label = lvl.label,
-                        selected = idx == currentIndex,
-                        onClick = { onPick(idx); expanded = false },
-                    )
-                }
-            }
         }
     }
 }

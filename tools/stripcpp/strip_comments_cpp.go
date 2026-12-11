@@ -500,9 +500,9 @@ func skipGuardPreamble(src []byte) int {
 // also covers NOLINTNEXTLINE, NOLINTBEGIN and NOLINTEND, since they
 // all share that prefix.
 //
-// //haoma:* is a separate case: it is this repo's own directive form
-// (see CLAUDE.md), kept only for a // line comment and only with no
-// space after the slashes — "// haoma: x" is not a directive and is
+// //haoma:* is a separate case: it is this repo's own directive form,
+// kept only for a // line comment and only with no space after the
+// slashes — "// haoma: x" is not a directive and is
 // stripped like any comment. A /* */ block is always stripped, even
 // if its content starts with "haoma:".
 func isKeepDirective(content []byte, isLineComment bool) bool {

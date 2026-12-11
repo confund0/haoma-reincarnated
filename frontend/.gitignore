@@ -29,7 +29,7 @@ desktop.ini
 *.swo
 *~
 
-# Local runtime data (v0 dev nodes will drop data here)
+# Local runtime data
 /data/
 /var/
 /run/
@@ -62,13 +62,13 @@ hidden_service*/
 /build/tor/
 *.deb
 
-# Android build output (Phase 15+)
+# Android build output
 *.apk
 *.aab
 /android/build/
 /android/app/build/
 
-# Frontend (Phase 14+)
+# Frontend
 /ui/node_modules/
 /ui/dist/
 /ui/build/

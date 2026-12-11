@@ -329,6 +329,15 @@ class MessengerStore(
     val drafts: StateFlow<Map<String, String>> = _drafts.asStateFlow()
 
     
+    internal val _recentEmoji = MutableStateFlow<List<String>>(emptyList())
+    val recentEmoji: StateFlow<List<String>> = _recentEmoji.asStateFlow()
+
+    
+    fun recordEmojiPick(glyph: String) {
+        _recentEmoji.update { (listOf(glyph) + it.filter { g -> g != glyph }).take(10) }
+    }
+
+    
     internal val _replyTargets = MutableStateFlow<Map<String, TimelineEvent>>(emptyMap())
     val replyTargets: StateFlow<Map<String, TimelineEvent>> = _replyTargets.asStateFlow()
 
@@ -522,6 +531,7 @@ class MessengerStore(
         
         
         _drafts.value = emptyMap()
+        _recentEmoji.value = emptyList()
         _replyTargets.value = emptyMap()
         _pendingTexts.value = emptyMap()
         _pendingAnchors.value = emptyMap()

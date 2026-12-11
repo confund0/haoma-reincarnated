@@ -908,23 +908,6 @@ data class InvitationAcceptRequest(val msgId: String) {
 }
 
 
-data class InvitationAcceptedResponse(
-    val msgId: String,
-    val peerId: String,
-    val chatId: String,
-    val identityFingerprint: String,
-) {
-    companion object {
-        fun fromJson(o: JSONObject): InvitationAcceptedResponse = InvitationAcceptedResponse(
-            msgId = o.optStringOrEmpty("msg_id"),
-            peerId = o.optStringOrEmpty("peer_id"),
-            chatId = o.optStringOrEmpty("chat_id"),
-            identityFingerprint = o.optStringOrEmpty("identity_fingerprint"),
-        )
-    }
-}
-
-
 object InvitationDirection {
     
     const val IN = "in"
@@ -1512,44 +1495,10 @@ data class SendEditRequest(val peerId: String, val targetMsgId: String, val text
 }
 
 
-data class SendEditResponse(
-    val envelopeId: String,
-    val msgId: String,
-    val senderSeq: Long,
-    val targetMsgId: String,
-) {
-    companion object {
-        fun fromJson(o: JSONObject): SendEditResponse = SendEditResponse(
-            envelopeId = o.optStringOrEmpty("envelope_id"),
-            msgId = o.optStringOrEmpty("msg_id"),
-            senderSeq = o.optLong("sender_seq", 0L),
-            targetMsgId = o.optStringOrEmpty("target_msg_id"),
-        )
-    }
-}
-
-
 data class SendDeleteRequest(val peerId: String, val targetMsgId: String) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("peer_id", peerId)
         put("target_msg_id", targetMsgId)
-    }
-}
-
-
-data class SendDeleteResponse(
-    val envelopeId: String,
-    val msgId: String,
-    val senderSeq: Long,
-    val targetMsgId: String,
-) {
-    companion object {
-        fun fromJson(o: JSONObject): SendDeleteResponse = SendDeleteResponse(
-            envelopeId = o.optStringOrEmpty("envelope_id"),
-            msgId = o.optStringOrEmpty("msg_id"),
-            senderSeq = o.optLong("sender_seq", 0L),
-            targetMsgId = o.optStringOrEmpty("target_msg_id"),
-        )
     }
 }
 
@@ -1560,48 +1509,6 @@ data class SendReactionRequest(val peerId: String, val targetMsgId: String, val 
         put("target_msg_id", targetMsgId)
         put("emoji", emoji)
     }
-}
-
-
-data class SendReactionResponse(
-    val envelopeId: String,
-    val msgId: String,
-    val senderSeq: Long,
-    val targetMsgId: String,
-) {
-    companion object {
-        fun fromJson(o: JSONObject): SendReactionResponse = SendReactionResponse(
-            envelopeId = o.optStringOrEmpty("envelope_id"),
-            msgId = o.optStringOrEmpty("msg_id"),
-            senderSeq = o.optLong("sender_seq", 0L),
-            targetMsgId = o.optStringOrEmpty("target_msg_id"),
-        )
-    }
-}
-
-data class MarkReadRequest(val chatId: String) {
-    fun toJson(): JSONObject = JSONObject().apply { put("chat_id", chatId) }
-}
-
-data class MarkedReadResponse(val chatId: String, val markedCount: Int) {
-    companion object {
-        fun fromJson(o: JSONObject): MarkedReadResponse = MarkedReadResponse(
-            chatId = o.optStringOrEmpty("chat_id"),
-            markedCount = o.optInt("marked_count", 0),
-        )
-    }
-}
-
-data class ClientFocusRequest(val chatId: String, val scrollPosition: Int = 0) {
-    fun toJson(): JSONObject = JSONObject().apply {
-        put("chat_id", chatId)
-        put("scroll_position", scrollPosition)
-    }
-}
-
-
-data class GetChatSettingsRequest(val chatId: String) {
-    fun toJson(): JSONObject = JSONObject().apply { put("chat_id", chatId) }
 }
 
 
@@ -1650,21 +1557,6 @@ data class ChatActionRequest(val chatId: String, val action: ChatAction) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("chat_id", chatId)
         put("action", action.wire)
-    }
-}
-
-data class ChatActionAppliedResponse(
-    val chat: ChatEntry,
-    val action: String,
-    val deletedCount: Int,
-) {
-    companion object {
-        fun fromJson(o: JSONObject): ChatActionAppliedResponse = ChatActionAppliedResponse(
-            chat = o.optJSONObject("chat")?.let(ChatEntry::fromJson)
-                ?: ChatEntry.fromJson(JSONObject()),
-            action = o.optStringOrEmpty("action"),
-            deletedCount = o.optInt("deleted_count", 0),
-        )
     }
 }
 
@@ -1951,15 +1843,6 @@ data class RespondCallRequest(
         put("call_id", callId)
         put("action", action)
         if (reason.isNotEmpty()) put("reason", reason)
-    }
-}
-
-data class CallRespondedResponse(val callId: String, val status: String) {
-    companion object {
-        fun fromJson(o: JSONObject): CallRespondedResponse = CallRespondedResponse(
-            callId = o.optStringOrEmpty("call_id"),
-            status = o.optStringOrEmpty("status"),
-        )
     }
 }
 

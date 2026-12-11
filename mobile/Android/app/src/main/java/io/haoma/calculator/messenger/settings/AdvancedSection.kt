@@ -14,17 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,25 +30,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import io.haoma.calculator.HaomaApp
 import io.haoma.calculator.core.HaomaCoreService
 import io.haoma.calculator.core.VaultHelper
 import io.haoma.calculator.log.Logger
 import io.haoma.calculator.messenger.AdvancedSettings
 import io.haoma.calculator.messenger.CtaButton
-import io.haoma.calculator.messenger.HaomaDropdownItem
+import io.haoma.calculator.messenger.HaomaDropdown
 import io.haoma.calculator.messenger.HaomaPalette
 import io.haoma.calculator.messenger.MessengerStore
 import io.haoma.calculator.messenger.Section
+import io.haoma.calculator.messenger.SettingsRow
 import io.haoma.calculator.messenger.loadAdvancedSettings
 import io.haoma.calculator.messenger.openAdvancedLogs
 import io.haoma.calculator.messenger.saveAdvancedSettings
 import io.haoma.calculator.messenger.status.LogsSection
+import io.haoma.calculator.messenger.status.exportLogs
 import io.haoma.calculator.saf.SafBridge
 import java.io.File
 import java.text.SimpleDateFormat
@@ -306,6 +302,7 @@ private fun logLevelIndexOf(value: String): Int {
 private fun LogsTab(store: MessengerStore) {
     var initial by remember { mutableStateOf(store.loadAdvancedSettings()) }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val snapshot = initial
     if (snapshot == null) {
@@ -319,22 +316,18 @@ private fun LogsTab(store: MessengerStore) {
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Section(label = "Logs") {
-            Text(
-                text = "Open logs",
-                color = HaomaPalette.FG_LINK,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { store.openAdvancedLogs() }
-                    .padding(vertical = 4.dp),
-            )
-        }
+        SettingsRow(
+            label = "Open logs",
+            hint = "Read the log files on this phone",
+            onClick = { store.openAdvancedLogs() },
+        )
+        HorizontalDivider(color = HaomaPalette.DIVIDER, thickness = 0.5.dp)
 
         Section(label = "Level") {
-            LogLevelDropdown(
-                currentIndex = levelIndex,
+            HaomaDropdown(
+                label = "Log level",
+                value = LOG_LEVEL_LABELS[levelIndex],
+                options = LOG_LEVEL_LABELS,
                 enabled = !saving,
                 onPick = { picked ->
                     val previous = levelIndex
@@ -399,59 +392,19 @@ private fun LogsTab(store: MessengerStore) {
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun LogLevelDropdown(currentIndex: Int, enabled: Boolean, onPick: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = "Log level",
-            color = HaomaPalette.FG_LINK,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Box {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = enabled) { expanded = true }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = LOG_LEVEL_LABELS[currentIndex],
-                    color = HaomaPalette.BTN_GIVE,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(text = "▾", color = HaomaPalette.FG_LINK, fontSize = 14.sp)
-            }
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    surface = HaomaPalette.BG_BAR,
-                    onSurface = HaomaPalette.FG_PRIMARY,
-                ),
-            ) {
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    properties = PopupProperties(focusable = false),
-                ) {
-                    LOG_LEVEL_LABELS.forEachIndexed { idx, label ->
-                        HaomaDropdownItem(
-                            label = label,
-                            selected = idx == currentIndex,
-                            onClick = { onPick(idx); expanded = false },
-                        )
-                    }
+        SettingsRow(
+            label = "Export logs",
+            hint = "Share all log files as one zip",
+            onClick = {
+                coroutineScope.launch {
+                    val msg = withContext(Dispatchers.IO) { exportLogs(context) }
+                    Logger.i("logs", msg)
                 }
-            }
-        }
+            },
+        )
+        HorizontalDivider(color = HaomaPalette.DIVIDER, thickness = 0.5.dp)
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 

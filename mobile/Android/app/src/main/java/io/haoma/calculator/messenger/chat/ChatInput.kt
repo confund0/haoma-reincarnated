@@ -1,12 +1,15 @@
 package io.haoma.calculator.messenger.chat
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -29,12 +32,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.haoma.calculator.messenger.LocalHaomaTypography
@@ -55,6 +66,10 @@ internal fun ChatInput(
     
     
     fromNick: String = "",
+    
+    
+    recentEmoji: List<String> = emptyList(),
+    onEmojiPicked: (String) -> Unit = {},
 ) {
     
     
@@ -63,6 +78,26 @@ internal fun ChatInput(
     val editing = editingTarget != null
     val visible = if (editing) editBuffer else composeDraft
     val hasText = visible.isNotBlank()
+
+    
+    var fieldValue by remember(editing) { mutableStateOf(TextFieldValue(visible)) }
+    LaunchedEffect(visible) {
+        if (fieldValue.text != visible) {
+            fieldValue = TextFieldValue(visible, TextRange(visible.length))
+        }
+    }
+
+    
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    BackHandler(enabled = pickerOpen) {
+        pickerOpen = false
+        focusRequester.requestFocus()
+        keyboard?.show()
+    }
 
     
     LaunchedEffect(editingTarget?.msgId) {
@@ -120,48 +155,100 @@ internal fun ChatInput(
                     color = if (editing) ChatPalette.Accent else ChatPalette.TextFaint,
                 ),
             ) {
-                BasicTextField(
-                    value = visible,
-                    onValueChange = {
-                        if (editing) editBuffer = it else onComposeChange(it)
-                    },
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     
                     
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight(Alignment.CenterVertically)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    textStyle = TextStyle(color = ChatPalette.Text, fontSize = type.bubbleBody),
-                    cursorBrush = SolidColor(ChatPalette.Accent),
-                    maxLines = 5,
-                    decorationBox = { inner ->
-                        
-                        
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            if (visible.isEmpty()) {
-                                val placeholder = when {
-                                    editing -> "Edit message…"
-                                    fromNick.isNotEmpty() -> "From: $fromNick"
-                                    else -> "Type a message"
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 10.dp)
+                            .size(26.dp)
+                            .clickable {
+                                if (pickerOpen) {
+                                    pickerOpen = false
+                                    focusRequester.requestFocus()
+                                    keyboard?.show()
+                                } else {
+                                    keyboard?.hide()
+                                    focusManager.clearFocus(force = true)
+                                    pickerOpen = true
                                 }
-                                BasicText(
-                                    text = placeholder,
-                                    style = TextStyle(
-                                        color = ChatPalette.TextDim,
-                                        fontSize = type.bubbleBody,
-                                    ),
-                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (pickerOpen) KeyboardVector else SmileyVector,
+                            contentDescription = if (pickerOpen) "Keyboard" else "Emoji",
+                            tint = ChatPalette.TextDim,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    BasicTextField(
+                        value = fieldValue,
+                        onValueChange = { new ->
+                            fieldValue = new
+                            if (editing) editBuffer = new.text else onComposeChange(new.text)
+                        },
+                        
+                        
+                        modifier = Modifier
+                            .weight(1f)
+                            .wrapContentHeight(Alignment.CenterVertically)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .focusRequester(focusRequester)
+                            
+                            
+                            .onFocusChanged { state -> if (state.isFocused && pickerOpen) pickerOpen = false },
+                        textStyle = TextStyle(color = ChatPalette.Text, fontSize = type.bubbleBody),
+                        cursorBrush = SolidColor(ChatPalette.Accent),
+                        maxLines = 5,
+                        decorationBox = { inner ->
+                            
+                            
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                if (visible.isEmpty()) {
+                                    val placeholder = when {
+                                        editing -> "Edit message…"
+                                        fromNick.isNotEmpty() -> "From: $fromNick"
+                                        else -> "Type a message"
+                                    }
+                                    BasicText(
+                                        text = placeholder,
+                                        style = TextStyle(
+                                            color = ChatPalette.TextDim,
+                                            fontSize = type.bubbleBody,
+                                        ),
+                                    )
+                                }
+                                inner()
                             }
-                            inner()
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             }
             SendStack(
                 hasText = hasText,
                 editing = editing,
                 onSend = ::submit,
                 onAttach = onAttach,
+            )
+        }
+        if (pickerOpen) {
+            EmojiPicker(
+                recent = recentEmoji,
+                onPicked = { glyph ->
+                    onEmojiPicked(glyph)
+                    val (newText, cursor) = insertEmojiAtCursor(
+                        fieldValue.text,
+                        fieldValue.selection.start,
+                        fieldValue.selection.end,
+                        glyph,
+                    )
+                    fieldValue = TextFieldValue(newText, TextRange(cursor))
+                    if (editing) editBuffer = newText else onComposeChange(newText)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(EmojiPanelHeight),
             )
         }
     }

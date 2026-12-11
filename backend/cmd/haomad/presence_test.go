@@ -168,6 +168,40 @@ func TestVerifyAckBody_NoPublish_OnMACFailure(t *testing.T) {
 	}
 }
 
+func TestNoteInboundEnvelope_LastSeenOnly(t *testing.T) {
+	d := newTestDaemon(t)
+
+	peer := freshTestPeer(t, "alice-slot-0")
+	if err := d.registry.Add(peer); err != nil {
+		t.Fatal(err)
+	}
+
+	presenceCh, cancel := subscribePresence(t, d)
+	defer cancel()
+	lastSeenCh, cancelLS := d.bus.Subscribe(eventbus.TopicPeerLastSeenChanged, 4)
+	defer cancelLS()
+
+	env := xport.Envelope{ID: "in-1", From: "alice-slot-0", Kind: xport.KindText, PresenceSource: xport.PresenceSourceHaoma}
+	if got := noteInboundEnvelope(d, env); got != peer.ID {
+		t.Fatalf("peer id = %q, want %q", got, peer.ID)
+	}
+
+	select {
+	case ev := <-lastSeenCh:
+		obs, ok := ev.Payload.(peerLastSeenObservation)
+		if !ok || obs.PeerID != peer.ID || obs.LastActiveAt == 0 {
+			t.Errorf("last-seen = %+v, want peer %q with LastActiveAt set", ev.Payload, peer.ID)
+		}
+	case <-time.After(200 * time.Millisecond):
+		t.Fatal("no last-seen published within 200ms")
+	}
+	select {
+	case obs := <-presenceCh:
+		t.Fatalf("inbound envelope published presence-changed: %+v", obs)
+	case <-time.After(50 * time.Millisecond):
+	}
+}
+
 func TestAPI_Events_StreamsPresenceObserved(t *testing.T) {
 	d := newTestDaemon(t)
 	d.ids = ids.New()

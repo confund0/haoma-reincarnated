@@ -35,6 +35,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -322,7 +323,9 @@ fun ChatDetailScreen(
         val effectiveNick = chat?.nickOverride?.takeIf { it.isNotEmpty() }
             ?: health.selfNick.takeIf { it.isNotEmpty() }
             ?: "mynick"
-        ChatInput(
+        
+        
+        key(chatId) { ChatInput(
             composeDraft = composeDraft,
             onComposeChange = { text -> store.setDraft(chatId, text) },
             onSend = { text -> store.sendText(chatId, text) },
@@ -338,7 +341,9 @@ fun ChatDetailScreen(
             
             onAttach = { showAttachSource = true },
             fromNick = effectiveNick,
-        )
+            recentEmoji = store.recentEmoji.collectAsStateWithLifecycle().value,
+            onEmojiPicked = { emoji -> store.recordEmojiPick(emoji) },
+        ) }
     }
 
     if (showAttachSource) {
@@ -455,8 +460,11 @@ fun ChatDetailScreen(
         )
     }
     reactPickerTarget?.let { target ->
+        val recentEmoji by store.recentEmoji.collectAsStateWithLifecycle()
         EmojiPickerDialog(
+            recent = recentEmoji,
             onPicked = { emoji ->
+                store.recordEmojiPick(emoji)
                 store.toggleReaction(chatId, target.msgId, emoji)
                 reactPickerTarget = null
             },

@@ -293,7 +293,7 @@ func isDirectiveLine(text string) bool {
 	//   //go:embed, //go:build, //go:generate, //go:noinline, //go:linkname, //go:nosplit
 	//   //lint:ignore, //lint:file-ignore       (staticcheck)
 	//   //nolint:..., //noinspection, //export, //line
-	//   //haoma:... (this repo's own directive form; see CLAUDE.md)
+	//   //haoma:... (this repo's own directive form)
 	switch {
 	case strings.HasPrefix(body, "go:"):
 		return true

@@ -14,15 +14,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,38 +31,37 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.FileProvider
 import io.haoma.calculator.log.Logger
+import io.haoma.calculator.messenger.CtaButton
+import io.haoma.calculator.messenger.HaomaDropdown
+import io.haoma.calculator.messenger.HaomaPalette
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 
 @Composable
 fun LogsSection() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val zone = remember { ZoneId.systemDefault() }
 
     var components by remember { mutableStateOf(discoverComponents()) }
     var selected by remember { mutableStateOf(components.firstOrNull() ?: "haoma-gui") }
@@ -71,8 +70,8 @@ fun LogsSection() {
     var loadError by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
-    var fromText by remember { mutableStateOf("") }
-    var toText by remember { mutableStateOf("") }
+    var range by remember { mutableStateOf(LogRange.TenMinutes) }
+    var nowAnchor by remember { mutableStateOf(Instant.now()) }
 
     LaunchedEffect(selected, refreshKey) {
         loading = true
@@ -89,9 +88,11 @@ fun LogsSection() {
         loading = false
     }
 
-    val timeWindow = remember(fromText, toText) { parseTimeWindow(fromText, toText) }
-    val filtered = remember(lines, search, timeWindow) {
-        applyFilters(lines, search, timeWindow)
+    val filtered = remember(lines, search, range, nowAnchor) {
+        filterLogLines(lines, search, range, nowAnchor)
+    }
+    val displayed = remember(filtered, zone, nowAnchor) {
+        filtered.map { line -> displayLine(line, nowAnchor, zone) to colorForLevel(line.level) }
     }
 
     Column(
@@ -108,36 +109,35 @@ fun LogsSection() {
             onRefresh = {
                 components = discoverComponents()
                 refreshKey += 1
-            },
-            onExport = {
-                scope.launch {
-                    val msg = withContext(Dispatchers.IO) { exportLogs(context) }
-                    
-                    
-                    Logger.i("logs", msg)
-                }
+                nowAnchor = Instant.now()
             },
         )
         FilterRow(
             search = search,
             onSearchChange = { search = it },
-            fromText = fromText,
-            onFromChange = { fromText = it },
-            toText = toText,
-            onToChange = { toText = it },
-            timeWindowValid = timeWindow.valid,
+            range = range,
+            onRangeChange = {
+                range = it
+                nowAnchor = Instant.now()
+            },
         )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 loading -> CenterDim("loading…")
                 loadError != null -> CenterDim("read failed: $loadError")
                 lines.isEmpty() -> CenterDim("(no $selected.log yet)")
-                filtered.isEmpty() -> CenterDim("(no matches)")
-                else -> LogList(lines = filtered)
+                displayed.isEmpty() -> CenterDim("(no matches)")
+                else -> LogList(rows = displayed)
             }
         }
-        Footer(total = lines.size, shown = filtered.size)
+        Footer(total = lines.size, shown = displayed.size)
     }
+}
+
+private fun colorForLevel(level: LogLevel): Color = when (level) {
+    LogLevel.Error -> C_ERROR
+    LogLevel.Warn -> C_WARN
+    else -> FG_LOG
 }
 
 @Composable
@@ -146,48 +146,23 @@ private fun ActionRow(
     selected: String,
     onSelect: (String) -> Unit,
     onRefresh: () -> Unit,
-    onExport: () -> Unit,
 ) {
-    var dropdownOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.weight(1f)) {
-            Pill(label = selected, accent = true, onClick = { dropdownOpen = true })
-            DropdownMenu(
-                expanded = dropdownOpen,
-                onDismissRequest = { dropdownOpen = false },
-                properties = PopupProperties(focusable = false),
-            ) {
-                if (components.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("(no log files)", color = FG_DIM, fontFamily = FontFamily.Monospace) },
-                        onClick = { dropdownOpen = false },
-                    )
-                } else {
-                    components.forEach { name ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = name,
-                                    color = if (name == selected) FG_LOG else FG_DIM,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 13.sp,
-                                )
-                            },
-                            onClick = {
-                                onSelect(name)
-                                dropdownOpen = false
-                            },
-                        )
-                    }
-                }
-            }
+            HaomaDropdown(
+                label = "Service",
+                value = if (components.isEmpty()) "(no log files)" else selected,
+                options = if (components.isEmpty()) listOf("(no log files)") else components,
+                enabled = components.isNotEmpty(),
+                inline = true,
+                onPick = { idx -> if (idx in components.indices) onSelect(components[idx]) },
+            )
         }
-        Pill(label = "refresh", onClick = onRefresh)
-        Pill(label = "export", onClick = onExport)
+        CtaButton(label = "Refresh", accent = HaomaPalette.BTN_PRIMARY, compact = true, onClick = onRefresh)
     }
 }
 
@@ -195,84 +170,56 @@ private fun ActionRow(
 private fun FilterRow(
     search: String,
     onSearchChange: (String) -> Unit,
-    fromText: String,
-    onFromChange: (String) -> Unit,
-    toText: String,
-    onToChange: (String) -> Unit,
-    timeWindowValid: Boolean,
+    range: LogRange,
+    onRangeChange: (LogRange) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         TinyField(
             value = search,
             onChange = onSearchChange,
             placeholder = "search…",
             keyboard = KeyboardType.Text,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.weight(1f),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "from",
-                color = FG_DIM,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-            )
-            TinyField(
-                value = fromText,
-                onChange = onFromChange,
-                placeholder = "HH:MM",
-                keyboard = KeyboardType.Number,
-                modifier = Modifier.width(74.dp),
-            )
-            Text(
-                text = "to",
-                color = FG_DIM,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-            )
-            TinyField(
-                value = toText,
-                onChange = onToChange,
-                placeholder = "HH:MM",
-                keyboard = KeyboardType.Number,
-                modifier = Modifier.width(74.dp),
-            )
-            if (!timeWindowValid) {
-                Text(
-                    text = "bad time",
-                    color = C_WARN,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                )
-            }
-        }
+        RangePicker(selected = range, onSelect = onRangeChange)
     }
 }
 
 @Composable
-private fun Pill(label: String, accent: Boolean = false, onClick: () -> Unit) {
-    val border = if (accent) BORDER_CMD else BORDER_DIM
-    Surface(
-        modifier = Modifier
-            .heightIn(min = 32.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(percent = 50),
-        color = BG_BAR,
-        border = BorderStroke(1.dp, border),
+private fun RangePicker(selected: LogRange, onSelect: (LogRange) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "[$label]",
-                color = FG_LOG,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 13.sp,
-            )
+        LogRange.entries.forEach { candidate ->
+            val isSelected = selected == candidate
+            Row(
+                modifier = Modifier
+                    .clickable { onSelect(candidate) }
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                RadioButton(
+                    selected = isSelected,
+                    onClick = { onSelect(candidate) },
+                    modifier = Modifier.size(18.dp),
+                    colors = RadioButtonDefaults.colors(
+                        selectedColor = BORDER_CMD,
+                        unselectedColor = FG_DIM,
+                    ),
+                )
+                Text(
+                    text = candidate.label,
+                    color = FG_LOG,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                )
+            }
         }
     }
 }
@@ -321,24 +268,19 @@ private fun TinyField(
 }
 
 @Composable
-private fun LogList(lines: List<String>) {
+private fun LogList(rows: List<Pair<String, Color>>) {
     val state = rememberLazyListState()
-    LaunchedEffect(lines.size) {
-        if (lines.isNotEmpty()) state.scrollToItem(lines.size - 1)
+    LaunchedEffect(rows.size) {
+        if (rows.isNotEmpty()) state.scrollToItem(rows.size - 1)
     }
     LazyColumn(
         state = state,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 4.dp),
     ) {
-        items(lines) { line ->
-            val color = when {
-                line.contains("ERROR") || line.contains("FATAL") -> C_ERROR
-                line.contains("WARN") -> C_WARN
-                else -> FG_LOG
-            }
+        items(rows) { (text, color) ->
             Text(
-                text = line,
+                text = text,
                 color = color,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp,
@@ -381,83 +323,8 @@ private fun discoverComponents(): List<String> {
     return names.sortedWith(compareBy({ it != "haoma-gui" }, { it }))
 }
 
-private data class TimeWindow(val from: Long?, val to: Long?, val valid: Boolean) {
-    fun contains(ts: Long): Boolean {
-        if (from != null && ts < from) return false
-        if (to != null && ts > to) return false
-        return true
-    }
-}
 
-private fun parseTimeWindow(from: String, to: String): TimeWindow {
-    val fromMs = parseHHMM(from)
-    val toMs = parseHHMM(to)
-    val fromValid = from.isBlank() || fromMs != null
-    val toValid = to.isBlank() || toMs != null
-    return TimeWindow(from = fromMs, to = toMs, valid = fromValid && toValid)
-}
-
-private fun parseHHMM(text: String): Long? {
-    if (text.isBlank()) return null
-    val parts = text.split(":")
-    if (parts.size != 2) return null
-    val h = parts[0].toIntOrNull() ?: return null
-    val m = parts[1].toIntOrNull() ?: return null
-    if (h !in 0..23 || m !in 0..59) return null
-    val cal = Calendar.getInstance()
-    cal.set(Calendar.HOUR_OF_DAY, h)
-    cal.set(Calendar.MINUTE, m)
-    cal.set(Calendar.SECOND, 0)
-    cal.set(Calendar.MILLISECOND, 0)
-    return cal.timeInMillis
-}
-
-private fun applyFilters(
-    lines: List<String>,
-    search: String,
-    window: TimeWindow,
-): List<String> {
-    val needle = search.trim().lowercase(Locale.US)
-    val hasTimeFilter = window.from != null || window.to != null
-    if (needle.isEmpty() && !hasTimeFilter) return lines
-    return lines.filter { line ->
-        val needleOk = needle.isEmpty() || line.lowercase(Locale.US).contains(needle)
-        val timeOk = if (!hasTimeFilter) true else {
-            val ts = parseLineTimestamp(line)
-            ts == null || window.contains(ts)
-        }
-        needleOk && timeOk
-    }
-}
-
-
-private fun parseLineTimestamp(line: String): Long? {
-    val ts = when {
-        line.startsWith("time=") && line.length >= 24 -> line.substring(5, 24)
-        line.length >= 19 -> line.substring(0, 19)
-        else -> return null
-    }
-    if (ts.length < 19) return null
-    val date = ts.substring(0, 10)
-    val time = ts.substring(11, 19)
-    val timeParts = time.split(":")
-    if (timeParts.size != 3) return null
-    val h = timeParts[0].toIntOrNull() ?: return null
-    val m = timeParts[1].toIntOrNull() ?: return null
-    val s = timeParts[2].toIntOrNull() ?: return null
-    if (h !in 0..23 || m !in 0..59 || s !in 0..59) return null
-    val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-    if (date != today) return null
-    val cal = Calendar.getInstance()
-    cal.set(Calendar.HOUR_OF_DAY, h)
-    cal.set(Calendar.MINUTE, m)
-    cal.set(Calendar.SECOND, s)
-    cal.set(Calendar.MILLISECOND, 0)
-    return cal.timeInMillis
-}
-
-
-private fun exportLogs(context: Context): String {
+internal fun exportLogs(context: Context): String {
     val srcDir = Logger.logsDir() ?: return "export: logs dir missing"
     val files = srcDir.listFiles { f ->
         f.isFile && (f.name.endsWith(".log") || f.name.endsWith(".log.prev"))

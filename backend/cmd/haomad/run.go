@@ -796,21 +796,7 @@ func tryBringUpTorTier(
 		return buildSentAck(d, rctx, req)
 	})
 	receiver := xport.ReceiverFunc(func(_ context.Context, e xport.Envelope) error {
-		peerID := ""
-		if p, err := d.registry.ByAddress(e.From); err == nil {
-			peerID = p.ID
-
-			if terr := d.registry.TouchPresence(peerID, time.Now(), e.PresenceSource); terr != nil {
-				slog.Warn("TouchPresence failed",
-					slog.String("peer_id", peerID),
-					slog.Any("err", terr),
-				)
-			}
-
-			if e.PresenceSource != "" {
-				publishPresenceChanged(d, peerID, e.PresenceSource)
-			}
-		}
+		peerID := noteInboundEnvelope(d, e)
 		slog.Debug("envelope received and queued to inbox",
 			slog.String("envelope_id", e.ID),
 			slog.String("peer_id", peerID),
@@ -1222,6 +1208,24 @@ func verifyAckBody(d *daemon, body []byte, dest string) error {
 	return nil
 }
 
+func noteInboundEnvelope(d *daemon, e xport.Envelope) string {
+	p, err := d.registry.ByAddress(e.From)
+	if err != nil {
+		return ""
+	}
+
+	if terr := d.registry.TouchPresence(p.ID, time.Now(), e.PresenceSource); terr != nil {
+		slog.Warn("TouchPresence failed",
+			slog.String("peer_id", p.ID),
+			slog.Any("err", terr),
+		)
+	}
+	if e.PresenceSource != "" {
+		publishLastSeen(d, p.ID)
+	}
+	return p.ID
+}
+
 func publishPresenceChanged(d *daemon, peerID, source string) {
 	if d == nil || d.bus == nil {
 		return
@@ -1231,6 +1235,13 @@ func publishPresenceChanged(d *daemon, peerID, source string) {
 		Source: source,
 		At:     time.Now().Unix(),
 	})
+	publishLastSeen(d, peerID)
+}
+
+func publishLastSeen(d *daemon, peerID string) {
+	if d == nil || d.bus == nil {
+		return
+	}
 	var active, passive int64
 	if d.registry != nil {
 		if p, err := d.registry.Get(peerID); err == nil {

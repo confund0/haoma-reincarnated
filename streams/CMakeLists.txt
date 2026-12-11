@@ -48,7 +48,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
   set(STREAMS_VIDEO_IMPL "platform/video_android.cpp")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR CMAKE_SYSTEM_NAME STREQUAL "Windows")
-  set(STREAMS_VIDEO_IMPL "platform/video_y4m.cpp")  # Y4M stub until real backends exist
+  set(STREAMS_VIDEO_IMPL "platform/video_y4m.cpp")  # Y4M source only: no camera backend on this OS
 else()
   message(FATAL_ERROR "streams: unsupported platform ${CMAKE_SYSTEM_NAME}")
 endif()
