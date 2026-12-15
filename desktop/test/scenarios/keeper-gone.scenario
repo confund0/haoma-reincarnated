@@ -1,0 +1,48 @@
+# The keeper exits while the messenger is open. Nothing it answered
+# still holds: its requests get no reply, haoma's address is forgotten,
+# the mode is not known, and the cover stays a notes app. A line still
+# buffered when it went changes nothing, and nothing more goes to it.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+keeper {"id":"$unlock1","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger mode=unlocked haoma-addr=set
+system haoma_connection_made
+expect sent haoma hello as $hello
+
+# A settings read waits for the keeper when it goes.
+request keeper read_settings
+expect sent keeper read_settings as $readSettings2
+expect pending=2
+
+# The keeper is gone: its request is dropped, haoma's stays. haoma may
+# still run and was told no focus yet: the empty one goes.
+system keeper_gone
+expect screen=cover mode=none pin-checks=0 pending=1 haoma=up haoma-addr=empty
+expect sent haoma client_focus
+expect nothing-sent
+
+# Lines still buffered change nothing.
+keeper {"event":"daemon_died","name":"haoma"}
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"daemon_died"}
+expect screen=cover mode=none haoma-addr=empty
+
+# Nothing more goes to a keeper that is gone, File, Quit last.
+system idle_timer
+request keeper read_settings
+person file_quit
+expect nothing-sent
+expect pending=1 screen=cover mode=none

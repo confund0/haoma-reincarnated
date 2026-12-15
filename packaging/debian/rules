@@ -1,0 +1,37 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+# The go.mod files name a newer Go than Debian's golang-go, which sets
+# GOTOOLCHAIN=local; auto fetches the named toolchain.
+export GOTOOLCHAIN = auto
+
+include /usr/share/dpkg/pkg-info.mk
+TAG = v$(subst ~,-,$(DEB_VERSION_UPSTREAM))
+JOBS = $(or $(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS))),2)
+BINS = tmp/bins
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	$(MAKE) -f desktop/top.mk V=1 VERSION=$(TAG) BUILD_JOBS=$(JOBS) \
+		linux-release notes-release
+
+# The release runs the tests before it builds packages.
+override_dh_auto_test:
+
+override_dh_auto_install:
+	for p in haoma-text haoma-notes; do \
+		install -Dm755 -t debian/$$p/usr/bin \
+			$(BINS)/haomad $(BINS)/haoma $(BINS)/haoma-text $(BINS)/haoma-vault \
+			$(BINS)/haoma-mic $(BINS)/haoma-spk $(BINS)/haoma-cam $(BINS)/haoma-vid \
+			|| exit 1; \
+	done
+	install -Dm755 -t debian/haoma-notes/usr/bin \
+		$(BINS)/haoma-notes $(BINS)/haoma-keeper
+	install -Dm644 -t debian/haoma-notes/usr/share/applications \
+		packaging/haoma-notes.desktop
+
+override_dh_auto_clean:

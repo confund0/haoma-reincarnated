@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -19,8 +20,11 @@ public:
 
 struct VideoCaptureConfig {
   std::string y4m_source;  
+  const std::atomic<bool>* stop = nullptr;
 };
 
 std::unique_ptr<VideoCapture> make_video_capture(const VideoCaptureConfig& cfg);
+
+std::unique_ptr<VideoCapture> make_y4m_capture(const std::string& path);
 
 }

@@ -10,10 +10,14 @@
 #include <cstring>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace haoma::streams {
 namespace {
+
+constexpr const char* kNodeLatency = "960/48000";
+static_assert(FRAME_SAMPLES == 960 && SAMPLE_RATE == 48000, "kNodeLatency follows the frame size");
 
 std::atomic<bool> g_pw_inited{false};
 void ensure_pw_init() {
@@ -96,6 +100,7 @@ bool PWCapture::open(std::function<void(const float*)> cb) {
       PW_KEY_MEDIA_CATEGORY, "Capture",
       PW_KEY_MEDIA_ROLE,     "Communication",
       PW_KEY_NODE_NAME,      "haoma-mic",
+      PW_KEY_NODE_LATENCY,   kNodeLatency,
       nullptr);
 
   stream = pw_stream_new_simple(
@@ -143,11 +148,23 @@ struct PWPlayback final : AudioPlayback {
 
   bool open(std::function<size_t(float*, size_t)> cb) override;
   void close() override;
-  bool query_render_timestamp(int64_t*  , int64_t*  ) override {
-    return false;
-  }
+  bool query_render_timestamp(int64_t* fp, int64_t* mono_ns) override;
   ~PWPlayback() override { close(); }
+
+  int64_t written = 0;
+  std::mutex ts_mu;
+  bool    ts_ok      = false;
+  int64_t ts_fp      = 0;
+  int64_t ts_mono_ns = 0;
 };
+
+bool PWPlayback::query_render_timestamp(int64_t* fp, int64_t* mono_ns) {
+  std::lock_guard<std::mutex> lk(ts_mu);
+  if (!ts_ok) return false;
+  *fp = ts_fp;
+  *mono_ns = ts_mono_ns;
+  return true;
+}
 
 const pw_stream_events kPlaybackEvents = []() {
   pw_stream_events e{};
@@ -159,6 +176,9 @@ const pw_stream_events kPlaybackEvents = []() {
 void PWPlayback::on_process(void* ud) {
   auto* self = static_cast<PWPlayback*>(ud);
   if (self->stopped.load()) return;
+
+  pw_time t{};
+  const bool timed = pw_stream_get_time_n(self->stream, &t, sizeof(t)) == 0 && t.rate.denom != 0;
 
   pw_buffer* b = pw_stream_dequeue_buffer(self->stream);
   if (!b) return;
@@ -181,9 +201,21 @@ void PWPlayback::on_process(void* ud) {
   if (got < want_samples) {
     std::memset(out + got, 0, (want_samples - got) * sizeof(float));
   }
+  if (timed && got > 0) {
+    const int64_t delay_ns = t.delay * (int64_t)SPA_NSEC_PER_SEC * t.rate.num / t.rate.denom;
+    const int64_t ahead_ns = (int64_t)(t.queued + t.buffered) * (int64_t)SPA_NSEC_PER_SEC / SAMPLE_RATE;
+    std::unique_lock<std::mutex> lk(self->ts_mu, std::try_to_lock);
+    if (lk.owns_lock()) {
+      self->ts_fp      = self->written;
+      self->ts_mono_ns = t.now + ahead_ns + delay_ns;
+      self->ts_ok      = true;
+    }
+  }
+  self->written += (int64_t)got;
   d.chunk->offset = 0;
   d.chunk->stride = stride;
   d.chunk->size   = want_samples * stride;
+  b->size = want_samples;
   pw_stream_queue_buffer(self->stream, b);
 }
 
@@ -199,6 +231,7 @@ bool PWPlayback::open(std::function<size_t(float*, size_t)> cb) {
       PW_KEY_MEDIA_CATEGORY, "Playback",
       PW_KEY_MEDIA_ROLE,     "Communication",
       PW_KEY_NODE_NAME,      "haoma-spk",
+      PW_KEY_NODE_LATENCY,   kNodeLatency,
       nullptr);
 
   stream = pw_stream_new_simple(

@@ -1,0 +1,116 @@
+# The cover's notes and the messenger. Idle at the cover changes
+# nothing for them. Arming writes the open note's draft. When the
+# messenger opens, the cover's notes stop: the tree, the open notes and
+# the age of the trash are emptied, the pending disk requests are
+# forgotten, a reply to one of them changes nothing and gives the
+# screen no text, and no disk request goes out while the messenger is
+# open. When the cover is drawn again, they start fresh: a new first
+# scan, no open note, no gone items kept, the draft shown in the tree.
+# The count of changes of the tree never goes back.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0. Before the first unlock the keeper does not
+# know them: idle keeps the mode.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/20261013-090000-1e1e.md","parent":"notes","kind":"note","id":"20261013-090000-1e1e","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20260101-000000"}],"garbage":{}}
+expect screen=cover notes=3 trash=1 gone=0 pending=0 tree-rev=1
+
+# The age of the trash: the note in the trash is older than 30 days.
+system notes_trash_age {"now":"20261014-120000","ttl_days":30}
+expect trash-old=yes
+
+# A note deleted by hand: gone.
+system notes_scan_timer
+expect sent disk scan as $scan2
+disk {"id":"$scan2","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261013-090000-1e1e.md","parent":"notes","kind":"note","id":"20261013-090000-1e1e","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20260101-000000"}],"garbage":{}}
+expect notes=2 gone=1 tree-rev=2
+
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk open_note as $open1
+disk {"id":"$open1","ok":true,"key":"notes/20261012-221430-a3f9.md","read_only":false,"hash":"h1","text":"# Untitled\n"}
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md texts=1 pending=0
+
+# Idle at the cover: the notes stay as they are.
+system screensaver
+expect sent keeper idle as $idle1 screen=cover
+keeper {"id":"$idle1","ok":true,"mode":"hard-lock"}
+expect screen=cover notes=2 gone=1 open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md trash-old=yes tree-rev=2 pending=0
+
+# A second note is clicked; its open is still waiting when the
+# messenger opens.
+person edit_note {"key":"notes/20261013-090000-1e1e.md"}
+expect sent disk open_note as $open2
+expect open=notes/20261012-221430-a3f9.md,notes/20261013-090000-1e1e.md active=notes/20261013-090000-1e1e.md loading=notes/20261013-090000-1e1e.md
+
+# Arming writes the draft of the open note; the unlock runs while the
+# draft is still being written.
+system arm_keys
+request disk write_draft {"key":"notes/20261012-221430-a3f9.md","revision":1,"hash":"h1","text":"# Plan\n"}
+expect sent disk write_draft as $draft1
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$unlock1","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+
+# The messenger: the cover's notes stopped. Emptying the tree is a
+# change of the items.
+expect screen=messenger mode=unlocked notes=0 gone=0 trash=0 open=none active=none loading=none trash-old=no tree-rev=3 pending=0
+
+# The draft's reply comes after: it changes nothing.
+disk {"id":"$draft1","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true,"draft":true},{"key":"notes/20261013-090000-1e1e.md","parent":"notes","kind":"note","id":"20261013-090000-1e1e","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20260101-000000"}]}
+expect notes=0 drafts=0 open=none tree-rev=3 pending=0
+
+# The open's reply comes after: it opens nothing, and its text goes
+# nowhere.
+disk {"id":"$open2","ok":true,"key":"notes/20261013-090000-1e1e.md","read_only":false,"hash":"h2","text":"# Two\n"}
+expect open=none active=none loading=none texts=1 tree-rev=3 pending=0
+
+# No disk request while the messenger is open, and no note opens.
+system notes_scan_timer
+expect nothing-sent
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+person new_note {"folder":"notes"}
+expect nothing-sent
+expect open=none active=none loading=none
+
+# The age event while the messenger is open changes nothing.
+system notes_trash_age {"now":"20261014-130000","ttl_days":30}
+expect trash-old=no
+
+# Panic: the cover is drawn and its notes start fresh. Before the first
+# scan the trash is not old. The gone item of the last run is not kept;
+# the draft shows in the tree.
+system triple_escape
+expect screen=cover
+expect sent keeper panic as $panic1 screen=cover
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"panic"}
+keeper {"id":"$panic1","ok":true,"mode":"safe-lock"}
+system notes_start
+expect sent disk scan as $scan3
+expect open=none active=none loading=none tree-rev=3
+system notes_trash_age {"now":"20261014-130000","ttl_days":30}
+expect trash-old=no
+disk {"id":"$scan3","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true,"draft":true},{"key":"notes/20261013-090000-1e1e.md","parent":"notes","kind":"note","id":"20261013-090000-1e1e","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20260101-000000"}],"garbage":{}}
+expect screen=cover mode=safe-lock notes=2 gone=0 drafts=1 open=none active=none trash-old=yes tree-rev=4 pending=0
+
+# The close button and a second launch at the cover change nothing for
+# the cover's notes: no disk request goes out, the tree stays.
+system close_window
+expect screen=cover shown=no
+expect sent keeper idle as $idle2 screen=cover
+keeper {"id":"$idle2","ok":true,"mode":"safe-lock"}
+expect nothing-sent
+system second_launch
+expect screen=cover shown=yes mode=safe-lock notes=2 gone=0 drafts=1 open=none active=none trash-old=yes tree-rev=4 pending=0
+expect nothing-sent

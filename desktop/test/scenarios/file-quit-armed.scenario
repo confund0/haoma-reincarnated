@@ -1,0 +1,16 @@
+# File, Quit while the search field is armed: the cover, then lock with
+# hard-lock. The keeper is at hard-lock already, so no mode_changed
+# comes. File, Quit ends the client and the keeper life.
+#
+# The settings of this keeper life do not matter: it never unlocks.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system arm_keys
+expect screen=armed
+
+person file_quit
+expect screen=cover
+expect sent keeper lock as $lock1 screen=cover
+keeper {"id":"$lock1","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=0
+expect nothing-sent

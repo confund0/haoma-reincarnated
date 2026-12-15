@@ -1,0 +1,399 @@
+# Late answers. The keeper answers one line at a time, oldest first,
+# and a lock can take seconds. A PIN check or an unlock the window no
+# longer waits for (after a close, a panic, idle or a new PIN) opens
+# nothing when its answer comes. While a lock the client sent (idle,
+# lock, panic) waits for its reply, the search field does not arm, so a
+# new PIN check is sent only after that lock's mode came.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 300 seconds. Before the first unlock the
+# keeper does not know them: panic runs hard-lock and idle keeps the
+# mode.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock
+
+# --- hard-lock --------------------------------------------------------
+
+# A PIN match that comes after a close and a second launch opens
+# nothing.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+system close_window
+expect screen=cover shown=no pin-checks=0
+expect sent keeper idle as $idle1 screen=cover
+expect stale $pin1
+system second_launch
+expect screen=cover shown=yes
+keeper {"id":"$pin1","ok":true,"match":true}
+expect screen=cover pin-checks=0
+keeper {"id":"$idle1","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=0
+
+# The old PIN is right, the new one wrong, with a panic between them.
+# Panic changes no mode at hard-lock.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $old1
+system triple_escape
+expect sent keeper panic as $panic1 screen=cover
+expect locks-out=1
+expect stale $old1
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"id":"$old1","ok":true,"match":true}
+expect screen=cover pin-checks=0
+keeper {"id":"$panic1","ok":true,"mode":"hard-lock"}
+expect locks-out=0
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"1111"}
+expect sent keeper check_pin as $new1
+keeper {"id":"$new1","ok":true,"match":false}
+expect screen=cover mode=hard-lock pin-checks=0 pending=0
+
+# The old PIN is wrong, the new one right, with a close and a second
+# launch between them.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"1111"}
+expect sent keeper check_pin as $old2
+system close_window
+expect sent keeper idle as $idle2 screen=cover
+expect stale $old2
+system second_launch
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"id":"$old2","ok":true,"match":false}
+keeper {"id":"$idle2","ok":true,"mode":"hard-lock"}
+expect screen=cover pin-checks=0 locks-out=0
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $new2
+keeper {"id":"$new2","ok":true,"match":true}
+expect screen=passphrase_window pin-checks=0 pending=0
+
+# The unlock succeeds after a panic: it opens nothing. The keeper knows
+# the panic action now, and panic locks to safe-lock.
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1 screen=unlocking
+system triple_escape
+expect screen=cover
+expect sent keeper panic as $panic2 screen=cover
+expect stale $unlock1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect screen=cover mode=unlocked
+keeper {"id":"$unlock1","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+expect screen=cover haoma-addr=set
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"panic"}
+expect screen=cover mode=safe-lock haoma-addr=empty
+keeper {"id":"$panic2","ok":true,"mode":"safe-lock"}
+expect pending=0
+
+# --- safe-lock --------------------------------------------------------
+
+# The old PIN is right, the new one wrong, with a panic between them.
+# Panic changes no mode at safe-lock.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $old3
+system triple_escape
+expect sent keeper panic as $panic3 screen=cover
+expect locks-out=1
+expect stale $old3
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"id":"$old3","ok":true,"match":true}
+expect screen=cover pin-checks=0
+keeper {"id":"$panic3","ok":true,"mode":"safe-lock"}
+expect locks-out=0
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"1111"}
+expect sent keeper check_pin as $new3
+keeper {"id":"$new3","ok":true,"match":false}
+expect screen=cover mode=safe-lock pin-checks=0 pending=0
+
+# A PIN match after a close and a second launch. Idle keeps safe-lock.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin2
+system close_window
+expect sent keeper idle as $idle3 screen=cover
+expect stale $pin2
+system second_launch
+keeper {"id":"$pin2","ok":true,"match":true}
+expect screen=cover shown=yes
+keeper {"id":"$idle3","ok":true,"mode":"safe-lock"}
+expect screen=cover mode=safe-lock pending=0
+
+# A wrong passphrase refused after a panic leaves no refusal and no
+# strike for the next passphrase window.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin3
+keeper {"id":"$pin3","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"wrong"}
+expect sent keeper unlock as $unlock2
+system triple_escape
+expect sent keeper panic as $panic4 screen=cover
+expect stale $unlock2
+keeper {"id":"$unlock2","ok":false,"code":"wrong_passphrase"}
+expect screen=cover refused=none strikes=0
+keeper {"id":"$panic4","ok":true,"mode":"safe-lock"}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin4
+keeper {"id":"$pin4","ok":true,"match":true}
+expect screen=passphrase_window strikes=0 refused=none pending=0
+
+# An old unlock before a panic: the unlock succeeds on the cover, and
+# the search field does not arm until the panic's reply, not even while
+# the keeper is unlocked between them.
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock3 screen=unlocking
+system triple_escape
+expect sent keeper panic as $panic5 screen=cover
+expect locks-out=1
+expect stale $unlock3
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect screen=cover mode=unlocked
+keeper {"id":"$unlock3","ok":true,"api_addr":"127.0.0.1:4101","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+expect screen=cover haoma-addr=set
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"panic"}
+expect screen=cover mode=safe-lock haoma-addr=empty
+keeper {"id":"$panic5","ok":true,"mode":"safe-lock"}
+expect screen=cover locks-out=0 pending=0
+
+# Idle while unlocking: the cover at once. The unlock succeeds and opens
+# nothing; idle then locks to soft-lock.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin5
+keeper {"id":"$pin5","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock4 screen=unlocking
+system idle_timer
+expect screen=cover mode=safe-lock
+expect sent keeper idle as $idle4 screen=cover
+expect stale $unlock4
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect screen=cover mode=unlocked
+keeper {"id":"$unlock4","ok":true,"api_addr":"127.0.0.1:4102","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle4","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock haoma-addr=set pending=0
+
+# --- soft-lock --------------------------------------------------------
+
+# The old PIN is right, the new one wrong, with a panic between them.
+# The old PIN unlocks the keeper and the panic locks it to safe-lock;
+# the new PIN is checked at safe-lock.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $old5
+system triple_escape
+expect screen=cover pin-checks=0
+expect sent keeper panic as $panic6 screen=cover
+expect stale $old5
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect screen=cover mode=unlocked
+keeper {"id":"$old5","ok":true,"match":true}
+expect screen=cover
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"panic"}
+expect screen=cover mode=safe-lock haoma-addr=empty
+keeper {"id":"$panic6","ok":true,"mode":"safe-lock"}
+expect locks-out=0
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"1111"}
+expect sent keeper check_pin as $new5
+keeper {"id":"$new5","ok":true,"match":false}
+expect screen=cover pin-checks=0 pending=0
+
+# Back to soft-lock: the PIN, the passphrase, then idle.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin6
+keeper {"id":"$pin6","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock5
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read3
+keeper {"id":"$unlock5","ok":true,"api_addr":"127.0.0.1:4103","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read3","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+system idle_timer
+expect sent keeper idle as $idle5
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle5","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock pending=0
+
+# The old PIN is wrong, the new one right, with a panic between them.
+# The panic moves soft-lock to safe-lock, and the right new PIN opens
+# the passphrase window.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"1111"}
+expect sent keeper check_pin as $old6
+system triple_escape
+expect sent keeper panic as $panic7 screen=cover
+expect stale $old6
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"id":"$old6","ok":true,"match":false}
+expect screen=cover pin-checks=0
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"panic"}
+expect screen=cover mode=safe-lock
+keeper {"id":"$panic7","ok":true,"mode":"safe-lock"}
+expect locks-out=0
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $new6
+keeper {"id":"$new6","ok":true,"match":true}
+expect screen=passphrase_window pin-checks=0 pending=0
+
+# Back to soft-lock.
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock6
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read4
+keeper {"id":"$unlock6","ok":true,"api_addr":"127.0.0.1:4104","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read4","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+system idle_timer
+expect sent keeper idle as $idle6
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle6","ok":true,"mode":"soft-lock"}
+
+# A right PIN, then a close and a second launch before the keeper
+# answers. The PIN unlocks the keeper, but the window no longer waits:
+# the cover stays, and the close's idle locks to soft-lock again.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin7
+system close_window
+expect screen=cover shown=no
+expect sent keeper idle as $idle7 screen=cover
+expect stale $pin7
+system second_launch
+expect screen=cover shown=yes
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect screen=cover mode=unlocked
+keeper {"id":"$pin7","ok":true,"match":true}
+expect screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle7","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock pending=0
+
+# The PIN deadline passes while a PIN check waits. The keeper's timer
+# runs safe-lock first; the PIN is then checked at safe-lock and opens
+# the passphrase window.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin8
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"pin_validity"}
+expect screen=cover mode=safe-lock pin-checks=1 haoma-addr=empty
+keeper {"id":"$pin8","ok":true,"match":true}
+expect screen=passphrase_window pin-checks=0 pending=0
+
+# Back to soft-lock.
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock7
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read5
+keeper {"id":"$unlock7","ok":true,"api_addr":"127.0.0.1:4105","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read5","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+system idle_timer
+expect sent keeper idle as $idle8
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle8","ok":true,"mode":"soft-lock"}
+
+# The deadline passes before the keeper's timer fires (the computer
+# slept). The keeper reads the first PIN check after it: safe-lock, and
+# that check is refused deadline_passed. The second is checked at
+# safe-lock and opens the passphrase window.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin9
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin10
+expect pin-checks=2
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"pin_validity"}
+expect screen=cover mode=safe-lock pin-checks=2
+keeper {"id":"$pin9","ok":false,"code":"deadline_passed"}
+expect screen=cover pin-checks=1 refused=deadline_passed
+keeper {"id":"$pin10","ok":true,"match":true}
+expect screen=passphrase_window pin-checks=0 pending=0
+
+# --- unlocked ---------------------------------------------------------
+
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock8
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$unlock8","ok":true,"api_addr":"127.0.0.1:4106","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger refused=none
+system haoma_connection_made
+expect sent haoma hello as $hello
+
+# The idle race: idle, and a fast right PIN. The search field
+# does not arm until idle's reply, so no PIN check is out when the
+# soft-lock lands; the PIN after the reply opens the messenger.
+system idle_timer
+expect screen=cover mode=unlocked
+expect sent haoma client_focus
+expect sent keeper idle as $idle9 screen=cover
+expect locks-out=1
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+expect sent haoma client_lock_state soft_locked=yes
+expect screen=cover mode=soft-lock
+system arm_keys
+expect screen=cover locks-out=1
+keeper {"id":"$idle9","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock locks-out=0
+system arm_keys
+expect screen=armed
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $fast
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent haoma client_lock_state soft_locked=no
+expect sent keeper read_settings as $read2
+expect screen=messenger mode=unlocked
+keeper {"id":"$fast","ok":true,"match":true}
+keeper {"id":"$read2","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger pin-checks=0 haoma-addr=set
+expect nothing-sent

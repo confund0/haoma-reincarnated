@@ -1,0 +1,89 @@
+#!/bin/sh
+# memrun runs one check-mem job under valgrind and prints one line;
+# mem-run in the Makefile starts MEM_JOBS of them at once.
+#
+#   memrun <log dir> test <build dir> <binary> [<part> <parts>]
+#   memrun <log dir> scenario <build dir> <driver> <scenario file>
+#
+# A test job with <part> <parts> runs only every <parts>-th function of
+# the binary, from the <part>-th on (1-based), in the binary's own
+# order. A long test binary is split this way so its parts run at once.
+# Each function starts from the fixture's init(), so a part needs no
+# function of another part.
+#
+# The whole output goes to one log per job in <log dir>. A failed job
+# prints the log's path, the test's FAIL lines and valgrind's error
+# lines (at most 60) and exits 1; xargs then runs the other jobs to the
+# end and exits 123.
+#
+# --child-silent-after-fork: KeeperLink starts the keeper with QProcess,
+# which forks. Two tests start a keeper program that does not exist on
+# purpose (AppKeeperEndIsKeeperGone in window_app_test.cpp, and one in
+# keeper_link_test.cpp): the exec fails and the forked copy exits under
+# valgrind. Valgrind then reports the parent's heap in that copy as
+# lost (the parent's other threads do not exist there), 125 false
+# errors. Valgrind checks the parent process the same as before.
+
+set -u
+
+VALGRIND="valgrind --error-exitcode=1 --leak-check=full --child-silent-after-fork=yes"
+
+if [ "$#" -lt 4 ]; then
+    echo "usage: memrun <log dir> test <dir> <binary> [<part> <parts>] | memrun <log dir> scenario <dir> <driver> <file>" >&2
+    exit 2
+fi
+logdir=$1
+kind=$2
+dir=$3
+start=$(date +%s)
+
+case $kind in
+test)
+    bin=$4
+    name=$bin
+    functions=
+    if [ "$#" -eq 6 ]; then
+        part=$5
+        parts=$6
+        name="$bin-${part}of$parts"
+        functions=$(QT_QPA_PLATFORM=offscreen "$dir/$bin" -functions \
+            | awk -v part="$part" -v parts="$parts" '(NR - 1) % parts == part - 1 { sub(/\(\)$/, ""); print }')
+        if [ -z "$functions" ]; then
+            echo "check-mem: FAILED, $dir/$bin lists no function for part $part of $parts"
+            exit 1
+        fi
+    fi
+    log=$logdir/$(basename "$dir")-$name.log
+    # $functions is split into one argument per name on purpose.
+    # shellcheck disable=SC2086
+    QT_QPA_PLATFORM=offscreen QT_ENABLE_REGEXP_JIT=0 HAOMA_UNDER_VALGRIND=1 \
+        $VALGRIND --suppressions=tools/valgrind/qt.supp "$dir/$bin" -silent $functions >"$log" 2>&1
+    status=$?
+    what=$dir/$name
+    ;;
+scenario)
+    driver=$4
+    file=$5
+    log=$logdir/$(basename "$dir")-$(basename "$file" .scenario).log
+    $VALGRIND "$dir/$driver" <"$file" >"$log" 2>&1
+    status=$?
+    what="$dir $file"
+    ;;
+*)
+    echo "memrun: unknown job kind $kind" >&2
+    exit 2
+    ;;
+esac
+
+took=$(($(date +%s) - start))
+if [ "$status" -eq 0 ]; then
+    echo "check-mem: ok $what in $took s"
+    exit 0
+fi
+# One printf, so the lines of a failed job are not mixed with the lines
+# of the jobs beside it.
+printf '%s\n' "check-mem: FAILED $what in $took s, whole output in $log" "$(
+    grep -E '^(FAIL!|   Loc:|==[0-9]+== )' "$log" \
+        | grep -vE 'Memcheck, a memory|Copyright \(C\)|Using Valgrind|Command: |^==[0-9]+== *$' \
+        | head -60)"
+exit 1

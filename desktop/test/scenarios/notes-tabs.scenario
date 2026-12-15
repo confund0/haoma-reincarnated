@@ -1,0 +1,68 @@
+# The tabs of the cover's open notes. Their order is the order the notes
+# were opened in, not the order of their keys. A duplicate's tab goes
+# right after its original when that is open, else at the end. A tab
+# closed while active hands over to the tab on its right, else the one
+# on its left. No keeper line: the cover's notes work before the keeper
+# runs.
+
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261001-000000-000a.md","parent":"notes","kind":"note","id":"20261001-000000-000a","dir":true},{"key":"notes/20261001-000000-000b.md","parent":"notes","kind":"note","id":"20261001-000000-000b","dir":true},{"key":"notes/20261001-000000-000c.md","parent":"notes","kind":"note","id":"20261001-000000-000c","dir":true}],"garbage":{}}
+expect notes=3 open=none tab-order=none
+
+# Opened c, then a, then b: the tabs keep that order.
+person edit_note {"key":"notes/20261001-000000-000c.md"}
+expect sent disk open_note as $openC
+disk {"id":"$openC","ok":true,"key":"notes/20261001-000000-000c.md","read_only":false,"hash":"hc","text":"# C\n"}
+person edit_note {"key":"notes/20261001-000000-000a.md"}
+expect sent disk open_note as $openA
+disk {"id":"$openA","ok":true,"key":"notes/20261001-000000-000a.md","read_only":false,"hash":"ha","text":"# A\n"}
+person edit_note {"key":"notes/20261001-000000-000b.md"}
+expect sent disk open_note as $openB
+disk {"id":"$openB","ok":true,"key":"notes/20261001-000000-000b.md","read_only":false,"hash":"hb","text":"# B\n"}
+expect tab-order=notes/20261001-000000-000c.md,notes/20261001-000000-000a.md,notes/20261001-000000-000b.md
+expect active=notes/20261001-000000-000b.md texts=3 pending=0
+
+# c is chosen again and closed: the tab on its right, a, is active; by
+# the order of the keys it would have been b.
+person edit_note {"key":"notes/20261001-000000-000c.md"}
+expect nothing-sent
+person close_note {"key":"notes/20261001-000000-000c.md"}
+expect nothing-sent
+expect active=notes/20261001-000000-000a.md tab-order=notes/20261001-000000-000a.md,notes/20261001-000000-000b.md
+
+# The last tab, b, closed while active: the tab on its left is active.
+person edit_note {"key":"notes/20261001-000000-000b.md"}
+person close_note {"key":"notes/20261001-000000-000b.md"}
+expect active=notes/20261001-000000-000a.md tab-order=notes/20261001-000000-000a.md
+person edit_note {"key":"notes/20261001-000000-000b.md"}
+expect sent disk open_note as $openB2
+disk {"id":"$openB2","ok":true,"key":"notes/20261001-000000-000b.md","read_only":false,"hash":"hb","text":"# B\n"}
+expect tab-order=notes/20261001-000000-000a.md,notes/20261001-000000-000b.md active=notes/20261001-000000-000b.md
+
+# A duplicate of the open note a: the copy takes its key from the key
+# rule, opens loading and active, and its tab goes right after a's.
+person duplicate {"key":"notes/20261001-000000-000a.md"}
+expect sent disk duplicate as $dupA
+expect sent disk open_note as $openCopyA
+expect tab-order=notes/20261001-000000-000a.md,notes/20261014-120000-0001.md,notes/20261001-000000-000b.md
+expect active=notes/20261014-120000-0001.md loading=notes/20261014-120000-0001.md
+disk {"id":"$dupA","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261001-000000-000a.md","parent":"notes","kind":"note","id":"20261001-000000-000a","dir":true},{"key":"notes/20261001-000000-000b.md","parent":"notes","kind":"note","id":"20261001-000000-000b","dir":true},{"key":"notes/20261001-000000-000c.md","parent":"notes","kind":"note","id":"20261001-000000-000c","dir":true},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true}]}
+disk {"id":"$openCopyA","ok":true,"key":"notes/20261014-120000-0001.md","read_only":false,"hash":"ha","text":"# A\n"}
+expect notes=4 loading=none active=notes/20261014-120000-0001.md texts=5 pending=0
+
+# A duplicate of c, which is not open: the copy's tab goes at the end.
+# Its key is taken on disk: the refusal closes the copy's tab, its open
+# is stale, and the duplicate is not sent again.
+person duplicate {"key":"notes/20261001-000000-000c.md"}
+expect sent disk duplicate as $dupC
+expect sent disk open_note as $openCopyC
+expect tab-order=notes/20261001-000000-000a.md,notes/20261014-120000-0001.md,notes/20261001-000000-000b.md,notes/20261014-120000-0002.md
+disk {"id":"$dupC","ok":false,"error":"taken"}
+expect refused-request=duplicate disk-error=taken
+expect tab-order=notes/20261001-000000-000a.md,notes/20261014-120000-0001.md,notes/20261001-000000-000b.md
+expect active=notes/20261001-000000-000b.md
+expect stale $openCopyC
+disk {"id":"$openCopyC","ok":false,"error":"not_found"}
+expect nothing-sent
+expect pending=0

@@ -1,0 +1,308 @@
+# Saving and reloading a note in the cover's notes. The dispatcher only
+# sends a save for a note that is open, loaded and not read-only, and
+# only under notes/; else it sends nothing. A save refused because the
+# note moved is sent again at the new key, with the same hash and
+# revision. A save that meets a change on disk is refused `changed`; a
+# second save made while the first refused save was out is refused the
+# same way, with the old hash. A reload rereads the note from disk: it is
+# marked a reload so the dispatcher's pending list knows it, closes
+# nothing on a refusal, and is sent again at the new key after a move,
+# like an open. No keeper line until the end, where the messenger opens
+# while a save and a reload are still out: both replies are dropped.
+
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true},{"key":"notes/20261012-100000-bbbb.md","parent":"notes","kind":"note","id":"20261012-100000-bbbb","dir":true},{"key":"notes/20261013-080000-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-090000-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}],"garbage":{}}
+expect notes=4 trash=1 open=none active=none loading=none pending=0
+
+# --- a save the dispatcher does not send --------------------------------
+
+# A note still loading: its open has no reply yet.
+person edit_note {"key":"notes/20261012-100000-bbbb.md"}
+expect sent disk open_note as $openB
+person save_note {"key":"notes/20261012-100000-bbbb.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261012-100000-bbbb.md","hash":"hb0","revision":1,"text":"# B\nedited\n"}
+expect nothing-sent
+
+# A read-only note.
+person edit_note {"key":"notes/20261012-100000-aaaa.md"}
+expect sent disk open_note as $openA
+disk {"id":"$openA","ok":true,"key":"notes/20261012-100000-aaaa.md","read_only":true,"reason":"too_large","hash":"ha0","text":"x"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261012-100000-bbbb.md read-only=1
+person save_note {"key":"notes/20261012-100000-aaaa.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261012-100000-aaaa.md","hash":"ha0","revision":1,"text":"y"}
+expect nothing-sent
+
+# A note that is not open at all.
+person save_note {"key":"notes/20261013-080000-cccc.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261013-080000-cccc.md","hash":"hc0","revision":1,"text":"# C\nedited\n"}
+expect nothing-sent
+
+# A note in the trash.
+person save_note {"key":"trash/20261011-070000-eeee.md"}
+expect nothing-sent
+request disk save_note {"key":"trash/20261011-070000-eeee.md","hash":"he0","revision":1,"text":"edited\n"}
+expect nothing-sent
+
+# The loading note's open comes back now, so nothing is left pending.
+disk {"id":"$openB","ok":true,"key":"notes/20261012-100000-bbbb.md","read_only":false,"hash":"hb0","text":"# B\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261012-100000-bbbb.md loading=none pending=0
+
+# --- an ok save -----------------------------------------------------------
+
+person edit_note {"key":"notes/20261013-080000-cccc.md"}
+expect sent disk open_note as $openC
+disk {"id":"$openC","ok":true,"key":"notes/20261013-080000-cccc.md","read_only":false,"hash":"hc0","text":"# C\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261012-100000-bbbb.md,notes/20261013-080000-cccc.md active=notes/20261013-080000-cccc.md
+
+person save_note {"key":"notes/20261013-080000-cccc.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261013-080000-cccc.md","hash":"hc0","revision":1,"text":"# C\nfirst edit\n"}
+expect sent disk save_note as $saveOk
+disk {"id":"$saveOk","ok":true,"revision":1,"hash":"hc1","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261012-100000-bbbb.md","parent":"notes","kind":"note","id":"20261012-100000-bbbb","dir":true},{"key":"notes/20261013-080000-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-090000-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}]}
+expect disk-error=none notes=4
+
+# --- a refused save, not about a move --------------------------------
+
+person edit_note {"key":"notes/20261013-090000-dddd.md"}
+expect sent disk open_note as $openD
+disk {"id":"$openD","ok":true,"key":"notes/20261013-090000-dddd.md","read_only":false,"hash":"hd0","text":"# D\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261012-100000-bbbb.md,notes/20261013-080000-cccc.md,notes/20261013-090000-dddd.md
+
+person save_note {"key":"notes/20261013-090000-dddd.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261013-090000-dddd.md","hash":"hd0","revision":1,"text":"# D\nedited\n"}
+expect sent disk save_note as $saveRefused
+disk {"id":"$saveRefused","ok":false,"error":"io"}
+expect disk-error=io notes=4
+
+# --- a save of a note moved before its reply ---------------------------
+
+person save_note {"key":"notes/20261013-090000-dddd.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261013-090000-dddd.md","hash":"hd0","revision":2,"text":"# D\nedited again\n"}
+expect sent disk save_note as $saveMove1
+
+# A scan finds D moved by hand, same id at a new key.
+system notes_scan_timer
+expect sent disk scan as $scanMove
+disk {"id":"$scanMove","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261012-100000-bbbb.md","parent":"notes","kind":"note","id":"20261012-100000-bbbb","dir":true},{"key":"notes/20261013-080000-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-095500-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}],"garbage":{}}
+expect open=notes/20261012-100000-aaaa.md,notes/20261012-100000-bbbb.md,notes/20261013-080000-cccc.md,notes/20261013-095500-dddd.md
+
+disk {"id":"$saveMove1","ok":false,"error":"not_found"}
+expect nothing-sent
+
+# The dispatcher keeps no text, so it cannot resend the save on its
+# own; the screen sends it again, at the new key, with the same hash
+# and revision.
+request disk save_note {"key":"notes/20261013-095500-dddd.md","hash":"hd0","revision":2,"text":"# D\nedited again\n"}
+expect sent disk save_note as $saveMove2
+disk {"id":"$saveMove2","ok":true,"revision":3,"hash":"hd1","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261012-100000-bbbb.md","parent":"notes","kind":"note","id":"20261012-100000-bbbb","dir":true},{"key":"notes/20261013-080000-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-095500-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}]}
+expect disk-error=none notes=4
+
+# --- a save reply after its note closed ---------------------------------
+
+person save_note {"key":"notes/20261012-100000-bbbb.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261012-100000-bbbb.md","hash":"hb0","revision":1,"text":"# B\nfinal\n"}
+expect sent disk save_note as $saveClose
+person close_note {"key":"notes/20261012-100000-bbbb.md"}
+expect nothing-sent
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-080000-cccc.md,notes/20261013-095500-dddd.md
+
+# A save reply is never stale; it carries the tree. Only the tree
+# changes; no text goes anywhere.
+disk {"id":"$saveClose","ok":true,"revision":1,"hash":"hb1","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261012-100000-bbbb.md","parent":"notes","kind":"note","id":"20261012-100000-bbbb","dir":true},{"key":"notes/20261013-080000-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-095500-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}]}
+expect notes=4 open=notes/20261012-100000-aaaa.md,notes/20261013-080000-cccc.md,notes/20261013-095500-dddd.md disk-error=none
+
+# --- a save refused changed, then a second save with the old hash, then the reload --
+
+person save_note {"key":"notes/20261013-080000-cccc.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261013-080000-cccc.md","hash":"hc1","revision":2,"text":"# C\nsecond edit\n"}
+expect sent disk save_note as $saveChanged1
+disk {"id":"$saveChanged1","ok":false,"error":"changed"}
+expect disk-error=changed notes=4
+
+# The person kept typing while the first refused save was out: one
+# more save goes out, with the old hash, before the reload.
+request disk save_note {"key":"notes/20261013-080000-cccc.md","hash":"hc1","revision":3,"text":"# C\nthird edit\n"}
+expect sent disk save_note as $saveChanged2
+disk {"id":"$saveChanged2","ok":false,"error":"changed"}
+expect disk-error=changed notes=4
+
+# The reload: an open_note goes out, marked a reload.
+person reload_note {"key":"notes/20261013-080000-cccc.md"}
+expect sent disk open_note as $reload1 reload=yes
+disk {"id":"$reload1","ok":true,"key":"notes/20261013-080000-cccc.md","read_only":false,"hash":"hc2","text":"# C\non disk now\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-080000-cccc.md,notes/20261013-095500-dddd.md loading=none disk-error=none
+
+# --- a reload whose note closed first -----------------------------------
+
+person reload_note {"key":"notes/20261013-080000-cccc.md"}
+expect sent disk open_note as $reload2 reload=yes
+person close_note {"key":"notes/20261013-080000-cccc.md"}
+expect nothing-sent
+expect stale $reload2
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-095500-dddd.md
+disk {"id":"$reload2","ok":true,"key":"notes/20261013-080000-cccc.md","read_only":false,"hash":"hc3","text":"# C\nnewer still\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-095500-dddd.md
+
+# --- a refused reload never closes the note -----------------------------
+
+person edit_note {"key":"notes/20261013-080000-cccc.md"}
+expect sent disk open_note as $reopenC
+disk {"id":"$reopenC","ok":true,"key":"notes/20261013-080000-cccc.md","read_only":false,"hash":"hc3","text":"# C\nnewer still\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-080000-cccc.md,notes/20261013-095500-dddd.md
+
+person reload_note {"key":"notes/20261013-080000-cccc.md"}
+expect sent disk open_note as $reload3 reload=yes
+disk {"id":"$reload3","ok":false,"error":"io"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-080000-cccc.md,notes/20261013-095500-dddd.md disk-error=io
+
+# --- a reload of a note moved before its reply, like an open -----------
+
+person reload_note {"key":"notes/20261013-080000-cccc.md"}
+expect sent disk open_note as $reload4 reload=yes
+
+system notes_scan_timer
+expect sent disk scan as $scanMove2
+disk {"id":"$scanMove2","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261012-100000-bbbb.md","parent":"notes","kind":"note","id":"20261012-100000-bbbb","dir":true},{"key":"notes/20261013-085500-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-095500-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}],"garbage":{}}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-085500-cccc.md,notes/20261013-095500-dddd.md
+
+disk {"id":"$reload4","ok":false,"error":"not_found"}
+expect sent disk open_note as $reload5 reload=yes
+disk {"id":"$reload5","ok":true,"key":"notes/20261013-085500-cccc.md","read_only":false,"hash":"hc4","text":"# C\nmoved and reread\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-085500-cccc.md,notes/20261013-095500-dddd.md disk-error=none pending=0
+
+# --- a reload refused io after a move: nothing sent again, stays open ---
+#
+# Unlike not_found above, a plain io refusal of a reload never gets a
+# retry: the note just stays open, with the code kept.
+
+person reload_note {"key":"notes/20261013-095500-dddd.md"}
+expect sent disk open_note as $reload6 reload=yes
+
+system notes_scan_timer
+expect sent disk scan as $scanMove3
+disk {"id":"$scanMove3","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261012-100000-bbbb.md","parent":"notes","kind":"note","id":"20261012-100000-bbbb","dir":true},{"key":"notes/20261013-085500-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-100500-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}],"garbage":{}}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-085500-cccc.md,notes/20261013-100500-dddd.md
+
+disk {"id":"$reload6","ok":false,"error":"io"}
+expect nothing-sent
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-085500-cccc.md,notes/20261013-100500-dddd.md disk-error=io
+
+# --- reload_note's check marker -----------------------------------------
+
+person reload_note {"key":"notes/20261012-100000-aaaa.md","check":true}
+expect sent disk open_note as $check1 reload=yes check=yes
+# An ok open reply, a check's too, sets the store's read-only state:
+# aaaa was read-only from its first open (line 31); this reply says
+# read_only false, so the count drops to 0.
+disk {"id":"$check1","ok":true,"key":"notes/20261012-100000-aaaa.md","read_only":false,"hash":"ha1","text":"# A\nchecked\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-085500-cccc.md,notes/20261013-100500-dddd.md read-only=0
+
+# edit_note with a check arg: only reload_note's own open_note carries
+# check; edit_note's does not.
+person edit_note {"key":"notes/20261012-100000-bbbb.md","check":true}
+expect sent disk open_note as $checkEdit check=no
+disk {"id":"$checkEdit","ok":true,"key":"notes/20261012-100000-bbbb.md","read_only":false,"hash":"hb1","text":"# B\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261012-100000-bbbb.md,notes/20261013-085500-cccc.md,notes/20261013-100500-dddd.md
+person close_note {"key":"notes/20261012-100000-bbbb.md"}
+expect nothing-sent
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-085500-cccc.md,notes/20261013-100500-dddd.md
+
+# No check given: check=no.
+person reload_note {"key":"notes/20261012-100000-aaaa.md"}
+expect sent disk open_note as $check2 reload=yes check=no
+disk {"id":"$check2","ok":true,"key":"notes/20261012-100000-aaaa.md","read_only":false,"hash":"ha1","text":"# A\nchecked\n"}
+expect read-only=0
+
+# A check open refused not_found after a move: sent again at the new
+# key, still check=yes, like a plain reload's retry.
+person reload_note {"key":"notes/20261013-085500-cccc.md","check":true}
+expect sent disk open_note as $check3 reload=yes check=yes
+
+system notes_scan_timer
+expect sent disk scan as $scanMoveCheck
+disk {"id":"$scanMoveCheck","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261013-090500-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-100500-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}],"garbage":{}}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-090500-cccc.md,notes/20261013-100500-dddd.md
+
+disk {"id":"$check3","ok":false,"error":"not_found"}
+expect sent disk open_note as $check4 reload=yes check=yes
+disk {"id":"$check4","ok":true,"key":"notes/20261013-090500-cccc.md","read_only":false,"hash":"hc5","text":"# C\nchecked after move\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-090500-cccc.md,notes/20261013-100500-dddd.md disk-error=none pending=0
+
+# --- read_note: text out, never a change to the tree --------------------
+
+system notes_scan_timer
+expect sent disk scan as $scanGoneB
+disk {"id":"$scanGoneB","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261013-090500-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-100500-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}],"garbage":{}}
+expect gone=1
+
+# A gone key, and a key never in the store: read_note sends nothing.
+request disk read_note {"key":"notes/20261012-100000-bbbb.md"}
+expect nothing-sent
+request disk read_note {"key":"notes/never-existed.md"}
+expect nothing-sent
+
+# An open, loaded note: read_note goes out; its ok reply carries only
+# text, so it changes nothing in the tree.
+request disk read_note {"key":"notes/20261012-100000-aaaa.md"}
+expect sent disk read_note as $read1
+disk {"id":"$read1","ok":true,"text":"# A\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-090500-cccc.md,notes/20261013-100500-dddd.md pending=0 disk-error=none
+
+# A refused read_note changes nothing either.
+request disk read_note {"key":"notes/20261012-100000-aaaa.md"}
+expect sent disk read_note as $read2
+disk {"id":"$read2","ok":false,"error":"io"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-090500-cccc.md,notes/20261013-100500-dddd.md pending=0 disk-error=none
+
+# read_note goes out for a note in the trash too.
+request disk read_note {"key":"trash/20261011-070000-eeee.md"}
+expect sent disk read_note as $read3
+disk {"id":"$read3","ok":true,"text":"gone\n"}
+expect open=notes/20261012-100000-aaaa.md,notes/20261013-090500-cccc.md,notes/20261013-100500-dddd.md pending=0
+
+# A folder: read_note sends nothing.
+request disk read_note {"key":"notes"}
+expect nothing-sent
+
+# --- a save and a reload still out when the messenger opens -------------
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+
+person save_note {"key":"notes/20261013-090500-cccc.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261013-090500-cccc.md","hash":"hc5","revision":4,"text":"# C\nedited again\n"}
+expect sent disk save_note as $saveLate
+person reload_note {"key":"notes/20261013-100500-dddd.md"}
+expect sent disk open_note as $reloadLate reload=yes
+
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pinLate
+keeper {"id":"$pinLate","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlockLate
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $readSettings1
+keeper {"id":"$unlockLate","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$readSettings1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+
+expect screen=messenger mode=unlocked notes=0 open=none active=none loading=none pending=0
+
+# Both replies come after: dropped, and they change nothing.
+disk {"id":"$saveLate","ok":true,"revision":4,"hash":"hc5","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-100000-aaaa.md","parent":"notes","kind":"note","id":"20261012-100000-aaaa","dir":true,"size":5000000},{"key":"notes/20261013-090500-cccc.md","parent":"notes","kind":"note","id":"20261013-080000-cccc","dir":true},{"key":"notes/20261013-100500-dddd.md","parent":"notes","kind":"note","id":"20261013-090000-dddd","dir":true},{"key":"trash/20261011-070000-eeee.md","parent":"trash","kind":"note","id":"20261011-070000-eeee","dir":true,"trashed":"20261011-080000"}]}
+expect notes=0 open=none
+disk {"id":"$reloadLate","ok":true,"key":"notes/20261013-100500-dddd.md","read_only":false,"hash":"hd2","text":"# D\ndropped\n"}
+expect open=none loading=none

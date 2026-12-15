@@ -1,0 +1,24 @@
+# The keeper exits while an unlock waits. The unlock gets no reply; a
+# mode_changed it sent before it went opens nothing.
+#
+# The settings of this keeper life do not matter: it never answers the
+# unlock.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1 screen=unlocking
+expect pending=1
+
+system keeper_gone
+expect screen=cover mode=none pending=0 haoma-addr=empty
+
+# A line still buffered changes nothing.
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect screen=cover mode=none
+expect nothing-sent

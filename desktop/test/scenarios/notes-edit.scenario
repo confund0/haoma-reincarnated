@@ -1,0 +1,244 @@
+# Notes made, opened, closed, saved and drafted in the cover's notes.
+# Many notes are open at once; the last click is active. An open is
+# stale only when its note was closed before the reply. A new note gets
+# its key from the key rule and opens at once. A save is refused when
+# the note is not at its key, and refused `changed` when the note
+# changed on disk. A read-only note and a failed draft are the other
+# wrong paths. No keeper line: the cover's notes work before the keeper
+# runs.
+
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-230000-77aa.md","parent":"notes","kind":"note","id":"20261012-230000-77aa","dir":true,"size":5000000},{"key":"notes/shopping.md","parent":"notes","kind":"imported"}],"garbage":{}}
+expect notes=2 imported=1 open=none active=none loading=none texts=0 pending=0
+
+# --- new notes ----------------------------------------------------------
+
+# A new note at the top level: the key rule makes its key, the note is
+# open and active at once, and two requests go out: the create, then
+# the open.
+person new_note {"folder":"notes"}
+expect sent disk create_note as $new1
+expect sent disk open_note as $newopen1
+expect open=notes/20261014-120000-0001.md active=notes/20261014-120000-0001.md loading=notes/20261014-120000-0001.md pending=2
+
+# The create's reply carries the tree with the note in it.
+disk {"id":"$new1","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-230000-77aa.md","parent":"notes","kind":"note","id":"20261012-230000-77aa","dir":true,"size":5000000},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported"}]}
+expect notes=3 gone=0 disk-error=none loading=notes/20261014-120000-0001.md
+
+# The open's reply: the note is loaded, its text goes to the screen.
+disk {"id":"$newopen1","ok":true,"key":"notes/20261014-120000-0001.md","read_only":false,"hash":"h0","text":"# Untitled\n"}
+expect open=notes/20261014-120000-0001.md active=notes/20261014-120000-0001.md loading=none texts=1 pending=0
+
+# A new note in a folder that is not in the tree, in a note, or in the
+# trash: nothing is sent and the open notes stay.
+person new_note {"folder":"notes/20261013-999999-0000"}
+expect nothing-sent
+person new_note {"folder":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+person new_note {"folder":"trash"}
+expect nothing-sent
+expect open=notes/20261014-120000-0001.md active=notes/20261014-120000-0001.md
+
+# A new note in the folder that the disk side cannot write: the create
+# is refused and the new note closes at once; the other open note
+# becomes active. The open after it is stale: its refusal keeps the
+# create's code.
+person new_note {"folder":"notes/20261012-221501-b7c1"}
+expect sent disk create_note as $new2
+expect sent disk open_note as $newopen2
+expect open=notes/20261012-221501-b7c1/20261014-120000-0002.md,notes/20261014-120000-0001.md active=notes/20261012-221501-b7c1/20261014-120000-0002.md loading=notes/20261012-221501-b7c1/20261014-120000-0002.md
+disk {"id":"$new2","ok":false,"error":"io"}
+expect notes=3 disk-error=io open=notes/20261014-120000-0001.md active=notes/20261014-120000-0001.md loading=none
+expect stale $newopen2
+disk {"id":"$newopen2","ok":false,"error":"not_found"}
+expect open=notes/20261014-120000-0001.md active=notes/20261014-120000-0001.md loading=none notes=3 disk-error=io texts=1 pending=0
+
+# --- opening ------------------------------------------------------------
+
+# A click on a note: it is open, loading and active before the reply.
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk open_note as $open1
+expect open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0001.md active=notes/20261012-221430-a3f9.md loading=notes/20261012-221430-a3f9.md
+disk {"id":"$open1","ok":true,"key":"notes/20261012-221430-a3f9.md","read_only":false,"hash":"h1","text":"# Untitled\n"}
+expect open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0001.md loading=none read-only=0 disk-error=none texts=2
+
+# A click on a note open already: it is only made active.
+person edit_note {"key":"notes/20261014-120000-0001.md"}
+expect nothing-sent
+expect active=notes/20261014-120000-0001.md
+
+# --- closing ------------------------------------------------------------
+
+# The active tab, the last in key order: the one before it is active.
+person close_note {"key":"notes/20261014-120000-0001.md"}
+expect nothing-sent
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md
+
+# The last tab: no note is active.
+person close_note {"key":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+expect open=none active=none
+
+# A note that is not open: nothing changes.
+person close_note {"key":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+expect open=none active=none
+
+# --- two opens in a row -------------------------------------------------
+
+# Both notes open; the last click is active and the first reply does
+# not change that.
+person edit_note {"key":"notes/20261014-120000-0001.md"}
+expect sent disk open_note as $open2
+person edit_note {"key":"notes/shopping.md"}
+expect sent disk open_note as $open3
+expect open=notes/20261014-120000-0001.md,notes/shopping.md active=notes/shopping.md loading=notes/20261014-120000-0001.md,notes/shopping.md pending=2
+disk {"id":"$open2","ok":true,"key":"notes/20261014-120000-0001.md","read_only":false,"hash":"h2","text":"# Untitled\n"}
+expect open=notes/20261014-120000-0001.md,notes/shopping.md active=notes/shopping.md loading=notes/shopping.md texts=3
+
+# The imported note gets its directory on opening: the reply carries
+# the tree, and the note stays under Imported.
+disk {"id":"$open3","ok":true,"key":"notes/shopping.md","read_only":false,"hash":"h3","text":"milk\n","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-230000-77aa.md","parent":"notes","kind":"note","id":"20261012-230000-77aa","dir":true,"size":5000000},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported","dir":true}]}
+expect open=notes/20261014-120000-0001.md,notes/shopping.md active=notes/shopping.md loading=none imported=1 notes=3 texts=4 pending=0
+
+# --- a tab closed before its reply --------------------------------------
+
+# The reply is stale: it opens nothing and its text goes nowhere, but
+# the tree it carries still applies. The closed note was active in the
+# last tab: the tab on its left is active.
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk open_note as $open4
+expect open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0001.md,notes/shopping.md active=notes/20261012-221430-a3f9.md loading=notes/20261012-221430-a3f9.md
+person close_note {"key":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+expect stale $open4
+expect open=notes/20261014-120000-0001.md,notes/shopping.md active=notes/shopping.md loading=none
+expect tab-order=notes/20261014-120000-0001.md,notes/shopping.md
+disk {"id":"$open4","ok":true,"key":"notes/20261012-221430-a3f9.md","read_only":false,"hash":"h1","text":"# Untitled\n","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-230000-77aa.md","parent":"notes","kind":"note","id":"20261012-230000-77aa","dir":true,"size":5000000},{"key":"notes/20261013-100500-5b5b.md","parent":"notes","kind":"note","id":"20261013-100500-5b5b","dir":true},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported","dir":true}]}
+expect notes=4 open=notes/20261014-120000-0001.md,notes/shopping.md active=notes/shopping.md loading=none texts=4 pending=0
+
+# Closed and clicked again before the first reply: the first reply is
+# stale, and only the second one loads the note.
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk open_note as $open5
+person close_note {"key":"notes/20261012-221430-a3f9.md"}
+expect stale $open5
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk open_note as $open5b
+expect open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0001.md,notes/shopping.md active=notes/20261012-221430-a3f9.md loading=notes/20261012-221430-a3f9.md pending=2
+disk {"id":"$open5","ok":true,"key":"notes/20261012-221430-a3f9.md","read_only":false,"hash":"h1","text":"# Untitled\n"}
+expect open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0001.md,notes/shopping.md active=notes/20261012-221430-a3f9.md loading=notes/20261012-221430-a3f9.md texts=4
+disk {"id":"$open5b","ok":true,"key":"notes/20261012-221430-a3f9.md","read_only":false,"hash":"h1","text":"# Untitled\n"}
+expect loading=none texts=5 pending=0
+
+# The active tab in the middle closed: the next key is active. Then the
+# active tab at the end: the one before it.
+person edit_note {"key":"notes/20261014-120000-0001.md"}
+expect nothing-sent
+person close_note {"key":"notes/20261014-120000-0001.md"}
+expect open=notes/20261012-221430-a3f9.md,notes/shopping.md active=notes/shopping.md
+person close_note {"key":"notes/shopping.md"}
+expect nothing-sent
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md
+
+# --- read-only ----------------------------------------------------------
+
+# A note over 4 MiB opens read-only.
+person edit_note {"key":"notes/20261012-230000-77aa.md"}
+expect sent disk open_note as $open6
+disk {"id":"$open6","ok":true,"key":"notes/20261012-230000-77aa.md","read_only":true,"reason":"too_large","hash":"h4","text":"x"}
+expect open=notes/20261012-221430-a3f9.md,notes/20261012-230000-77aa.md active=notes/20261012-230000-77aa.md loading=none read-only=1 texts=6
+
+# The dispatcher sends save_note only for a key that is not read-only;
+# a read-only note's save is refused before it reaches disk.
+request disk save_note {"key":"notes/20261012-230000-77aa.md","hash":"h4","revision":1,"text":"y"}
+expect nothing-sent
+expect disk-error=none read-only=1 notes=4
+
+# Its tab closed: no note is open read-only.
+person close_note {"key":"notes/20261012-230000-77aa.md"}
+expect nothing-sent
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md read-only=0
+
+# A note gone from disk before the open: refused, the note closes and
+# the other open note is active again.
+person edit_note {"key":"notes/20261014-120000-0001.md"}
+expect sent disk open_note as $open7
+expect active=notes/20261014-120000-0001.md
+disk {"id":"$open7","ok":false,"error":"not_found"}
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md loading=none disk-error=not_found texts=6 pending=0
+
+# A key not in the tree: nothing is sent, the open notes stay.
+person edit_note {"key":"notes/nothing.md"}
+expect nothing-sent
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md
+
+# --- drafts and saving --------------------------------------------------
+
+# Unsaved edits in the open note: the draft is written.
+request disk write_draft {"key":"notes/20261012-221430-a3f9.md","revision":1,"hash":"h1","text":"# Plan\n"}
+expect sent disk write_draft as $draft1
+disk {"id":"$draft1","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true,"draft":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-230000-77aa.md","parent":"notes","kind":"note","id":"20261012-230000-77aa","dir":true,"size":5000000},{"key":"notes/20261013-100500-5b5b.md","parent":"notes","kind":"note","id":"20261013-100500-5b5b","dir":true},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported","dir":true}]}
+expect drafts=1 disk-error=none
+
+# A draft that cannot be written: the code is kept, the draft count
+# stays.
+request disk write_draft {"key":"notes/20261012-221430-a3f9.md","revision":2,"hash":"h1","text":"# Plan B\n"}
+expect sent disk write_draft as $draft2
+disk {"id":"$draft2","ok":false,"error":"io"}
+expect drafts=1 disk-error=io
+
+# Ctrl+S: the screen sends the text; the save deletes the draft.
+person save_note {"key":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261012-221430-a3f9.md","hash":"h1","revision":2,"text":"# Plan B\n"}
+expect sent disk save_note as $save2
+disk {"id":"$save2","ok":true,"revision":2,"hash":"h5","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-230000-77aa.md","parent":"notes","kind":"note","id":"20261012-230000-77aa","dir":true,"size":5000000},{"key":"notes/20261013-100500-5b5b.md","parent":"notes","kind":"note","id":"20261013-100500-5b5b","dir":true},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported","dir":true}]}
+expect drafts=0 disk-error=none notes=4
+
+# A draft, then Discard: the draft is deleted.
+request disk write_draft {"key":"notes/20261012-221430-a3f9.md","revision":3,"hash":"h5","text":"# Plan C\n"}
+expect sent disk write_draft as $draft3
+disk {"id":"$draft3","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true,"draft":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-230000-77aa.md","parent":"notes","kind":"note","id":"20261012-230000-77aa","dir":true,"size":5000000},{"key":"notes/20261013-100500-5b5b.md","parent":"notes","kind":"note","id":"20261013-100500-5b5b","dir":true},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported","dir":true}]}
+expect drafts=1
+person discard_edits {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk discard_draft as $disc1
+disk {"id":"$disc1","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-230000-77aa.md","parent":"notes","kind":"note","id":"20261012-230000-77aa","dir":true,"size":5000000},{"key":"notes/20261013-100500-5b5b.md","parent":"notes","kind":"note","id":"20261013-100500-5b5b","dir":true},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported","dir":true}]}
+expect drafts=0
+
+# The note was moved before the save: refused, the file is not made.
+request disk save_note {"key":"notes/20261012-221430-a3f9.md","hash":"h5","revision":4,"text":"# Plan D\n"}
+expect sent disk save_note as $save3
+disk {"id":"$save3","ok":false,"error":"not_found"}
+expect disk-error=not_found notes=4
+
+# The note changed on disk before the save: refused `changed`, no copy
+# and no item changes.
+request disk save_note {"key":"notes/20261012-221430-a3f9.md","hash":"h5","revision":5,"text":"# Plan E\n"}
+expect sent disk save_note as $save4
+disk {"id":"$save4","ok":false,"error":"changed"}
+expect disk-error=changed notes=4
+
+# --- refusals the store keeps, or not -----------------------------------
+
+# An open closed before its reply, and the reply refused: its code is
+# not kept. The closed note was the last in key order: the one before
+# it is active.
+person edit_note {"key":"notes/20261014-120000-0001.md"}
+expect sent disk open_note as $open10
+person close_note {"key":"notes/20261014-120000-0001.md"}
+expect stale $open10
+disk {"id":"$open10","ok":false,"error":"not_found"}
+expect disk-error=changed open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md texts=6 pending=0
+person edit_note {"key":"notes/20261014-120000-0001.md"}
+expect sent disk open_note as $open11
+disk {"id":"$open11","ok":true,"key":"notes/20261014-120000-0001.md","read_only":false,"hash":"h2","text":"# Untitled\n"}
+expect disk-error=none open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0001.md active=notes/20261014-120000-0001.md texts=7 pending=0
+
+# Discard on a folder, and a move out of Imported: the builder sends
+# nothing.
+person discard_edits {"key":"notes/20261012-221501-b7c1"}
+expect nothing-sent
+person move {"key":"notes/shopping.md","to":"notes/20261012-221501-b7c1"}
+expect nothing-sent

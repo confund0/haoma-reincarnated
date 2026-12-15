@@ -117,8 +117,8 @@ int main(int argc, char** argv) {
 
   const std::string raw_unix_name =
       "haoma-vid-" + a.stream_id + "-" + std::to_string(::getpid());
-  int raw_lfd = listen_local_unix(raw_unix_name);
-  if (raw_lfd < 0) {
+  std::atomic<int> raw_lfd{listen_local_unix(raw_unix_name)};
+  if (raw_lfd.load() < 0) {
     LOG_ERR("listen_local_unix (raw) failed");
     ::close(lfd);
     vpx_codec_destroy(&dec_ctx);
@@ -132,7 +132,7 @@ int main(int argc, char** argv) {
 
   int cfd = accept_one(lfd);
   if (cfd < 0) {
-    ::close(raw_lfd);
+    ::close(raw_lfd.load());
     vpx_codec_destroy(&dec_ctx);
     return 4;
   }
@@ -141,7 +141,7 @@ int main(int argc, char** argv) {
   std::atomic<int> raw_cfd{-1};
   std::atomic<bool> raw_write_failed{false};
   std::thread raw_accept_th([&]() {
-    int fd = accept_one(raw_lfd);
+    int fd = accept_same_uid(raw_lfd, ::getuid());
     if (fd < 0) {
       LOG_INFO("raw accept aborted (shutdown)");
       return;
@@ -271,14 +271,19 @@ int main(int argc, char** argv) {
   while (!g_done.load()) ::usleep(100000);
 
   ::shutdown(cfd, SHUT_RDWR);
+  {
+    int rfd = raw_cfd.load();
+    if (rfd >= 0) ::shutdown(rfd, SHUT_RDWR);
+  }
   reader.join();
   ::close(cfd);
 
-  ::shutdown(raw_lfd, SHUT_RDWR);
+  int l = raw_lfd.exchange(-1);
+  if (l >= 0) ::shutdown(l, SHUT_RDWR);
   if (raw_accept_th.joinable()) raw_accept_th.join();
   int rfd = raw_cfd.load();
   if (rfd >= 0) { ::shutdown(rfd, SHUT_RDWR); ::close(rfd); }
-  ::close(raw_lfd);
+  if (l >= 0) ::close(l);
 
   vpx_codec_destroy(&dec_ctx);
 

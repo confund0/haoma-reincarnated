@@ -1,0 +1,224 @@
+# A new note closed unchanged, in the cover's notes. The part keeps
+# `fresh`, the keys of new notes never touched. A key joins `fresh`
+# only when its new_note open reply comes, so a new note closed while
+# still loading is not in it. A key leaves `fresh` on a save, on any
+# delete_new reply, and at the stop at the messenger (not walked here).
+# A duplicate and a note opened from the tree are never fresh. Closing
+# unchanged sends delete_new only for a key still in fresh; closing
+# changed sends nothing. A fresh note followed into its new key after a
+# move by hand. delete_new may keep the note instead (changed outside
+# the app): no items come back, but the key still leaves fresh. No
+# keeper line: the cover's notes work before the keeper runs.
+
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"}],"garbage":{}}
+expect notes=1 open=none active=none loading=none fresh=none pending=0
+
+# --- a fresh note closed unchanged: delete_new goes out -----------------
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF1
+expect sent disk open_note as $openF1
+expect open=notes/20261014-120000-0001.md active=notes/20261014-120000-0001.md loading=notes/20261014-120000-0001.md fresh=none
+disk {"id":"$createF1","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true}]}
+expect notes=2 fresh=none
+disk {"id":"$openF1","ok":true,"key":"notes/20261014-120000-0001.md","read_only":false,"hash":"f1h","text":"# Untitled\n"}
+expect loading=none fresh=notes/20261014-120000-0001.md
+
+person close_note {"key":"notes/20261014-120000-0001.md","unchanged":true}
+expect sent disk delete_new as $delF1
+expect open=none active=none fresh=notes/20261014-120000-0001.md
+disk {"id":"$delF1","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"}]}
+expect notes=1 fresh=none pending=0
+
+# --- a duplicate is never fresh ------------------------------------------
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF2
+expect sent disk open_note as $openF2
+disk {"id":"$createF2","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true}]}
+disk {"id":"$openF2","ok":true,"key":"notes/20261014-120000-0002.md","read_only":false,"hash":"f2h","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-0002.md open=notes/20261014-120000-0002.md active=notes/20261014-120000-0002.md
+
+person duplicate {"key":"notes/20261014-120000-0002.md"}
+expect sent disk duplicate as $dupF2
+expect sent disk open_note as $openDupF2
+disk {"id":"$dupF2","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true}]}
+disk {"id":"$openDupF2","ok":true,"key":"notes/20261014-120000-0003.md","read_only":false,"hash":"f2h","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-0002.md open=notes/20261014-120000-0002.md,notes/20261014-120000-0003.md active=notes/20261014-120000-0003.md
+
+# The copy is closed unchanged: it was never fresh, so nothing is sent.
+person close_note {"key":"notes/20261014-120000-0003.md","unchanged":true}
+expect nothing-sent
+expect open=notes/20261014-120000-0002.md fresh=notes/20261014-120000-0002.md
+
+# --- a note opened from the tree is never fresh --------------------------
+
+person edit_note {"key":"notes/20261012-200000-1111.md"}
+expect sent disk open_note as $openG
+disk {"id":"$openG","ok":true,"key":"notes/20261012-200000-1111.md","read_only":false,"hash":"gh","text":"# G\n"}
+expect fresh=notes/20261014-120000-0002.md open=notes/20261012-200000-1111.md,notes/20261014-120000-0002.md
+
+person close_note {"key":"notes/20261012-200000-1111.md","unchanged":true}
+expect nothing-sent
+expect open=notes/20261014-120000-0002.md fresh=notes/20261014-120000-0002.md
+
+# --- closed with unchanged false sends nothing ---------------------------
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF3
+expect sent disk open_note as $openF3
+disk {"id":"$createF3","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true}]}
+disk {"id":"$openF3","ok":true,"key":"notes/20261014-120000-0004.md","read_only":false,"hash":"f3h","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md
+
+# close_note always leaves the open notes, whatever unchanged says: only
+# delete_new depends on it.
+person close_note {"key":"notes/20261014-120000-0004.md","unchanged":false}
+expect nothing-sent
+expect open=notes/20261014-120000-0002.md fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md
+
+# --- a new note closed while still loading never joins fresh -------------
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF4
+expect sent disk open_note as $openF4
+disk {"id":"$createF4","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true}]}
+
+person close_note {"key":"notes/20261014-120000-0005.md","unchanged":true}
+expect nothing-sent
+expect stale $openF4
+expect open=notes/20261014-120000-0002.md fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md
+
+disk {"id":"$openF4","ok":true,"key":"notes/20261014-120000-0005.md","read_only":false,"hash":"f4h","text":"# Untitled\n"}
+expect open=notes/20261014-120000-0002.md fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md pending=0
+
+# --- Discard of a fresh note closes it as unchanged ----------------------
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF5
+expect sent disk open_note as $openF5
+disk {"id":"$createF5","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true},{"key":"notes/20261014-120000-0006.md","parent":"notes","kind":"note","id":"20261014-120000-0006","dir":true}]}
+disk {"id":"$openF5","ok":true,"key":"notes/20261014-120000-0006.md","read_only":false,"hash":"f5h","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md,notes/20261014-120000-0006.md
+
+person discard_edits {"key":"notes/20261014-120000-0006.md"}
+expect sent disk discard_draft as $discF5
+disk {"id":"$discF5","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true},{"key":"notes/20261014-120000-0006.md","parent":"notes","kind":"note","id":"20261014-120000-0006","dir":true}]}
+
+person close_note {"key":"notes/20261014-120000-0006.md","unchanged":true}
+expect sent disk delete_new as $delF5
+disk {"id":"$delF5","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true}]}
+expect fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md notes=5 pending=0
+
+# --- a fresh note's key after a move by hand ------------------------------
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF6
+expect sent disk open_note as $openF6
+disk {"id":"$createF6","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true},{"key":"notes/20261014-120000-0007.md","parent":"notes","kind":"note","id":"20261014-120000-0007","dir":true}]}
+disk {"id":"$openF6","ok":true,"key":"notes/20261014-120000-0007.md","read_only":false,"hash":"f6h","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md,notes/20261014-120000-0007.md open=notes/20261014-120000-0002.md,notes/20261014-120000-0007.md
+
+# A scan finds F6 moved by hand into the folder, same id at a new key.
+system notes_scan_timer
+expect sent disk scan as $scanMoveF6
+disk {"id":"$scanMoveF6","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261012-200000-2222/20261014-120000-0007.md","parent":"notes/20261012-200000-2222","kind":"note","id":"20261014-120000-0007","dir":true},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true}],"garbage":{}}
+expect open=notes/20261012-200000-2222/20261014-120000-0007.md,notes/20261014-120000-0002.md fresh=notes/20261012-200000-2222/20261014-120000-0007.md,notes/20261014-120000-0002.md,notes/20261014-120000-0004.md
+
+person close_note {"key":"notes/20261012-200000-2222/20261014-120000-0007.md","unchanged":true}
+expect sent disk delete_new as $delF6
+disk {"id":"$delF6","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true}]}
+expect fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md notes=5 pending=0
+
+# --- delete_new kept: the note changed outside the app -------------------
+#
+# The disk side finds bytes other than what create_note wrote, so it
+# keeps the note and its directory. The reply carries no items, the
+# tree stays, and the key still leaves fresh.
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF7
+expect sent disk open_note as $openF7
+disk {"id":"$createF7","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true},{"key":"notes/20261014-120000-0008.md","parent":"notes","kind":"note","id":"20261014-120000-0008","dir":true}]}
+disk {"id":"$openF7","ok":true,"key":"notes/20261014-120000-0008.md","read_only":false,"hash":"f7h","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md,notes/20261014-120000-0008.md notes=6
+
+person close_note {"key":"notes/20261014-120000-0008.md","unchanged":true}
+expect sent disk delete_new as $delF7
+disk {"id":"$delF7","ok":true}
+expect fresh=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md notes=6 pending=0
+
+# --- a fresh note left open, opened again from the tree, leaves fresh ----
+#
+# F4 was closed with unchanged false and stayed in fresh. edit_note takes
+# a key out of fresh even one that was fresh earlier; closing it again
+# then sends no delete_new.
+
+person edit_note {"key":"notes/20261014-120000-0004.md"}
+expect sent disk open_note as $reopenF4
+expect fresh=notes/20261014-120000-0002.md
+disk {"id":"$reopenF4","ok":true,"key":"notes/20261014-120000-0004.md","read_only":false,"hash":"f4h1","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-0002.md open=notes/20261014-120000-0002.md,notes/20261014-120000-0004.md
+
+person close_note {"key":"notes/20261014-120000-0004.md","unchanged":true}
+expect nothing-sent
+expect open=notes/20261014-120000-0002.md fresh=notes/20261014-120000-0002.md
+
+# --- a refused delete_new still takes the key out of fresh ---------------
+
+person close_note {"key":"notes/20261014-120000-0002.md","unchanged":true}
+expect sent disk delete_new as $delF2
+expect open=none fresh=notes/20261014-120000-0002.md
+disk {"id":"$delF2","ok":false,"error":"io"}
+expect fresh=none disk-error=io notes=6 pending=0
+
+# --- a saved note stays out of fresh after a reload -----------------------
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF9
+expect sent disk open_note as $openF9
+disk {"id":"$createF9","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true},{"key":"notes/20261014-120000-0008.md","parent":"notes","kind":"note","id":"20261014-120000-0008","dir":true},{"key":"notes/20261014-120000-0009.md","parent":"notes","kind":"note","id":"20261014-120000-0009","dir":true}]}
+disk {"id":"$openF9","ok":true,"key":"notes/20261014-120000-0009.md","read_only":false,"hash":"f9h0","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-0009.md notes=7
+
+person save_note {"key":"notes/20261014-120000-0009.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261014-120000-0009.md","hash":"f9h0","revision":1,"text":"# typed\n"}
+expect sent disk save_note as $saveF9
+disk {"id":"$saveF9","ok":true,"revision":1,"hash":"f9h1","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true},{"key":"notes/20261014-120000-0008.md","parent":"notes","kind":"note","id":"20261014-120000-0008","dir":true},{"key":"notes/20261014-120000-0009.md","parent":"notes","kind":"note","id":"20261014-120000-0009","dir":true}]}
+expect fresh=none notes=7
+
+person reload_note {"key":"notes/20261014-120000-0009.md"}
+expect sent disk open_note as $reloadF9 reload=yes
+disk {"id":"$reloadF9","ok":true,"key":"notes/20261014-120000-0009.md","read_only":false,"hash":"f9h2","text":"# typed\n"}
+expect fresh=none pending=0
+
+# --- a fresh note kept open through tab switches stays fresh ------------
+#
+# edit_note on another note that is already open and loaded sends
+# nothing: it is only a tab switch, not a close and reopen. edit_note
+# back to the fresh note, while it never closed, is the same: still no
+# request, and the note stays in fresh. Closing it unchanged still
+# sends delete_new.
+
+person new_note {"folder":"notes"}
+expect sent disk create_note as $createF10
+expect sent disk open_note as $openF10
+disk {"id":"$createF10","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-200000-1111.md","parent":"notes","kind":"note","id":"20261012-200000-1111","dir":true},{"key":"notes/20261012-200000-2222","parent":"notes","kind":"folder","container":true,"id":"20261012-200000-2222"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0003.md","parent":"notes","kind":"note","id":"20261014-120000-0003","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0005.md","parent":"notes","kind":"note","id":"20261014-120000-0005","dir":true},{"key":"notes/20261014-120000-0008.md","parent":"notes","kind":"note","id":"20261014-120000-0008","dir":true},{"key":"notes/20261014-120000-0009.md","parent":"notes","kind":"note","id":"20261014-120000-0009","dir":true},{"key":"notes/20261014-120000-000a.md","parent":"notes","kind":"note","id":"20261014-120000-000a","dir":true}]}
+disk {"id":"$openF10","ok":true,"key":"notes/20261014-120000-000a.md","read_only":false,"hash":"f10h","text":"# Untitled\n"}
+expect fresh=notes/20261014-120000-000a.md open=notes/20261014-120000-0009.md,notes/20261014-120000-000a.md active=notes/20261014-120000-000a.md notes=8
+
+person edit_note {"key":"notes/20261014-120000-0009.md"}
+expect nothing-sent
+expect active=notes/20261014-120000-0009.md fresh=notes/20261014-120000-000a.md
+
+person edit_note {"key":"notes/20261014-120000-000a.md"}
+expect nothing-sent
+expect active=notes/20261014-120000-000a.md fresh=notes/20261014-120000-000a.md
+
+person close_note {"key":"notes/20261014-120000-000a.md","unchanged":true}
+expect sent disk delete_new as $delF10
+disk {"id":"$delF10","ok":true}
+expect fresh=none notes=8 pending=0

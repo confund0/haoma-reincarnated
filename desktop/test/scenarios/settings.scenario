@@ -1,0 +1,119 @@
+# Settings and the keeper's other verbs, sent from the messenger:
+# reading and writing the vault settings, a refused write, Reset Tor,
+# the theme and zoom kept outside the vault, and requests the keeper
+# refuses because haoma died just before it read them. A settings
+# refusal is the Settings view's: the lock screens show none for it.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0. No write here changes them.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+expect theme=none zoom=1
+
+# The first unlock.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $autoRead1
+keeper {"id":"$unlock1","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$autoRead1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger haoma-addr=set
+
+# The read answers with every field and whether a PIN is set.
+request keeper read_settings
+expect sent keeper read_settings as $read1 screen=messenger
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect pending=0 refused=none
+
+# A write with a bad value is refused whole, with the bad field named.
+request keeper write_settings {"fields":{"idle_timeout_seconds":0}}
+expect sent keeper write_settings as $write1 screen=messenger
+keeper {"id":"$write1","ok":false,"code":"invalid_value","bad_fields":{"idle_timeout_seconds":"invalid_value"}}
+# After any refused write the settings are read again, so the
+# saved values the page shows are true.
+expect sent keeper read_settings as $readAgain1 screen=messenger
+keeper {"id":"$readAgain1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect pending=0 refused=none screen=messenger
+
+# A good write answers with every field after it.
+request keeper write_settings {"fields":{"notify_show_body":true}}
+expect sent keeper write_settings as $write2 screen=messenger
+keeper {"id":"$write2","ok":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":true,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect pending=0
+
+# The theme and the zoom: kept by the client, no keeper and no haoma.
+# A zoom of 0 is not taken.
+person choose_theme {"theme":"dark"}
+person change_zoom {"zoom":1.25}
+expect theme=dark zoom=1.25
+person change_zoom {"zoom":0}
+expect theme=dark zoom=1.25
+expect nothing-sent
+
+# Reset Tor: the daemons start again, with a new address.
+request keeper reset_tor
+expect sent keeper reset_tor as $reset1 screen=messenger
+keeper {"id":"$reset1","ok":true,"api_addr":"127.0.0.1:4101","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+expect screen=messenger mode=unlocked haoma-addr=set pending=0
+
+# A read from the messenger, but haoma dies before the keeper reads it:
+# safe-lock first, then the read is refused. The lock screens show no
+# refusal for it.
+request keeper read_settings
+expect sent keeper read_settings as $read2 screen=messenger
+keeper {"event":"daemon_died","name":"haoma"}
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"daemon_died"}
+expect screen=cover mode=safe-lock haoma-addr=empty
+keeper {"id":"$read2","ok":false,"code":"locked"}
+expect refused=none pending=0
+
+# Unlock again.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin2
+keeper {"id":"$pin2","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock2
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $autoRead2
+keeper {"id":"$unlock2","ok":true,"api_addr":"127.0.0.1:4102","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$autoRead2","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger haoma-addr=set
+
+# Reset Tor from the messenger, and haoma dies first: refused locked.
+# It is a keeper verb's refusal, so it is kept for the lock screens.
+request keeper reset_tor
+expect sent keeper reset_tor as $reset2 screen=messenger
+keeper {"event":"daemon_died","name":"haoma"}
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"daemon_died"}
+keeper {"id":"$reset2","ok":false,"code":"locked"}
+expect screen=cover mode=safe-lock refused=locked haoma-addr=empty pending=0
+
+# A right PIN clears the code, so the passphrase window
+# never shows a refusal of another verb.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin3
+keeper {"id":"$pin3","ok":true,"match":true}
+expect screen=passphrase_window refused=none
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock3
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $autoRead3
+keeper {"id":"$unlock3","ok":true,"api_addr":"127.0.0.1:4103","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$autoRead3","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger refused=none haoma-addr=set pending=0
+
+# The settings and theme outlive the locks.
+expect theme=dark zoom=1.25
+expect nothing-sent

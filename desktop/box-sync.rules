@@ -1,0 +1,21 @@
+# rsync filter rules for a copy of this repo on a Debian 13 system,
+# merged after the excludes of /.git, /tmp/ and /desktop/build/, and
+# before the git excludes and every .gitignore.
+# Of mobile/, only the wire corpus (HAOMA_WIRE_CORPUS_DIR in
+# CMakeLists.txt) and the phone's icon fonts (the call glyphs, solid
+# and brands, qt_add_resources in CMakeLists.txt) go: the
+# first rule that matches a path wins, so the includes of the corpus dir
+# and of each dir above it come before the exclude of the rest of mobile/.
++ /mobile/
++ /mobile/Android/
++ /mobile/Android/app/
++ /mobile/Android/app/src/
++ /mobile/Android/app/src/test/
++ /mobile/Android/app/src/test/resources/
++ /mobile/Android/app/src/test/resources/wire-corpus/***
++ /mobile/Android/app/src/main/
++ /mobile/Android/app/src/main/res/
++ /mobile/Android/app/src/main/res/font/
++ /mobile/Android/app/src/main/res/font/fa_solid.otf
++ /mobile/Android/app/src/main/res/font/fa_brands.otf
+- /mobile/**

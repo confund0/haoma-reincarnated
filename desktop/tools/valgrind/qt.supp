@@ -1,0 +1,27 @@
+# Valgrind suppressions for Qt's own libraries, used by check-mem.
+# Each entry names one stack in Qt that valgrind reports and the reason
+# it is not a fault. Our own code never gets an entry here.
+
+# Qt's metatype name lookup reads 16 bytes at a time with SSE, past the
+# end of the name inside its own heap block. The read stays inside the
+# page and its result is masked. Seen when QApplication starts.
+{
+   qt-metatype-lookup-vector-read
+   Memcheck:Addr16
+   ...
+   fun:*qMetaTypeTypeInternal*
+   ...
+   obj:*/libQt6Core.so*
+}
+
+# QProcess's forkfd calls waitid with a NULL infop, which Linux takes
+# (the kernel writes no siginfo then); valgrind's waitid check reads
+# infop as a buffer to write and calls the NULL unaddressable. Seen at
+# the first QProcess start of system_events_test (its dbus-daemon).
+{
+   qt-forkfd-waitid-null-infop
+   Memcheck:Param
+   waitid(infop)
+   ...
+   obj:*/libQt6Core.so*
+}

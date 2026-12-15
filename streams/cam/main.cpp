@@ -5,6 +5,7 @@
 #include "../common/aead.h"
 #include "../common/key_fd.h"
 #include "../common/control.h"
+#include "../common/camera_switch.h"
 #include "../platform/video_backend.h"
 
 #include <vpx/vpx_encoder.h>
@@ -163,8 +164,8 @@ int main(int argc, char** argv) {
 
   const std::string raw_unix_name =
       "haoma-cam-" + a.stream_id + "-" + std::to_string(::getpid());
-  int raw_lfd = listen_local_unix(raw_unix_name);
-  if (raw_lfd < 0) {
+  std::atomic<int> raw_lfd{listen_local_unix(raw_unix_name)};
+  if (raw_lfd.load() < 0) {
     LOG_ERR("listen_local_unix (raw) failed");
     ::close(lfd);
     vpx_codec_destroy(&enc_ctx);
@@ -178,7 +179,7 @@ int main(int argc, char** argv) {
 
   int cfd = accept_one(lfd);
   if (cfd < 0) {
-    ::close(raw_lfd);
+    ::close(raw_lfd.load());
     vpx_codec_destroy(&enc_ctx);
     return 4;
   }
@@ -188,6 +189,7 @@ int main(int argc, char** argv) {
   std::atomic<bool>  trace{a.trace};
   std::atomic<bool>  stats_req{false};
   std::atomic<bool>  muted{false};
+  std::atomic<bool>  unmute_seen{false};
   std::atomic<int>   request_kbps{0};
 
   std::atomic<uint64_t> counter{0};
@@ -293,7 +295,7 @@ int main(int argc, char** argv) {
   };
 
   std::thread raw_th([&]() {
-    int fd = accept_one(raw_lfd);
+    int fd = accept_same_uid(raw_lfd, ::getuid());
     if (fd < 0) {
       LOG_INFO("raw accept aborted (shutdown)");
       return;
@@ -327,47 +329,16 @@ int main(int argc, char** argv) {
     g_done.store(true);
   });
 
-  std::unique_ptr<VideoCapture> cap;
-  if (!a.input_from_raw) {
-    VideoCaptureConfig vc_cfg;
-    vc_cfg.y4m_source = a.y4m_source;
-    cap = make_video_capture(vc_cfg);
-    if (!cap) {
-      LOG_ERR("make_video_capture returned null");
-      ::shutdown(cfd, SHUT_RDWR);
-      ::close(cfd);
-      ::shutdown(raw_lfd, SHUT_RDWR);
-      if (raw_th.joinable()) raw_th.join();
-      int rfd = raw_cfd.load();
-      if (rfd >= 0) ::close(rfd);
-      vpx_codec_destroy(&enc_ctx);
-      return 5;
-    }
-
-    bool ok = cap->open(a.width, a.height, a.fps, [&](const uint8_t* i420) {
-      uint64_t pts_ns = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(
-          std::chrono::steady_clock::now().time_since_epoch()).count();
-      encode_and_ship_i420(i420, pts_ns);
-    });
-    if (!ok) {
-      LOG_ERR("video capture open failed");
-      emit_error("video_capture_open");
-      ::shutdown(cfd, SHUT_RDWR);
-      ::close(cfd);
-      int rfd = raw_cfd.load();
-      if (rfd >= 0) ::close(rfd);
-      ::shutdown(raw_lfd, SHUT_RDWR);
-      if (raw_th.joinable()) raw_th.join();
-      vpx_codec_destroy(&enc_ctx);
-      return 6;
-    }
-  }
-
-  std::thread ctrl_th(control_loop, STDIN_FILENO, std::ref(g_done),
+  std::atomic<bool> ctrl_idle_seen{false};
+  std::thread ctrl_th(control_loop_idle, STDIN_FILENO, std::ref(g_done),
     [&](const ControlMsg& m) {
       switch (m.cmd) {
         case Command::Mute:    muted.store(true);  LOG_INFO("muted"); break;
-        case Command::Unmute:  muted.store(false); LOG_INFO("unmuted"); break;
+        case Command::Unmute:
+          muted.store(false);
+          unmute_seen.store(true);
+          LOG_INFO("unmuted");
+          break;
         case Command::Bitrate:
           if (m.int_arg < 32 || m.int_arg > 4000) {
             emit_warn("bitrate_out_of_range");
@@ -380,23 +351,99 @@ int main(int argc, char** argv) {
         case Command::Exit:    LOG_INFO("exit command"); g_done.store(true); break;
         case Command::Unknown: emit_warn("unknown_command"); break;
       }
-    });
+    },
+    [&]() { ctrl_idle_seen.store(true); });
+
+  auto stop_raw = [&]() {
+    int l = raw_lfd.exchange(-1);
+    if (l >= 0) ::shutdown(l, SHUT_RDWR);
+    int rfd = raw_cfd.load();
+    if (rfd >= 0) ::shutdown(rfd, SHUT_RDWR);
+    if (raw_th.joinable()) raw_th.join();
+    rfd = raw_cfd.load();
+    if (rfd >= 0) ::close(rfd);
+    if (l >= 0) ::close(l);
+  };
+
+  auto exit_early = [&](int code) {
+    g_done.store(true);
+    ::shutdown(cfd, SHUT_RDWR);
+    ::close(cfd);
+    stop_raw();
+    ctrl_th.join();
+    vpx_codec_destroy(&enc_ctx);
+    return code;
+  };
+
+  auto on_capture = [&](const uint8_t* i420) {
+    uint64_t pts_ns = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    encode_and_ship_i420(i420, pts_ns);
+  };
+
+  std::unique_ptr<VideoCapture> cap;
+  CameraSwitch cam_switch;
+  if (!a.input_from_raw) {
+    VideoCaptureConfig vc_cfg;
+    vc_cfg.y4m_source = a.y4m_source;
+    vc_cfg.stop = &g_done;
+    cap = make_video_capture(vc_cfg);
+    if (!cap) {
+      LOG_ERR("make_video_capture returned null");
+      return exit_early(5);
+    }
+
+    while (!g_done.load() && !ctrl_idle_seen.load()) ::usleep(10000);
+    if (!g_done.load() && !muted.load()) {
+      bool ok = cap->open(a.width, a.height, a.fps, on_capture);
+      if (ok) {
+        cam_switch.Opened(true);
+      } else if (!g_done.load()) {
+        LOG_ERR("video capture open failed");
+        emit_error("video_capture_open");
+        return exit_early(6);
+      }
+    }
+  }
 
   std::thread stats_th(stats_loop, std::ref(stats), nullptr,
                        std::ref(g_done), std::ref(trace), std::ref(stats_req));
 
-  while (!g_done.load()) ::usleep(100000);
+  while (!g_done.load()) {
+    if (cap) {
+      switch (cam_switch.Next(!muted.load(), unmute_seen.exchange(false))) {
+        case CameraAction::Open: {
+          bool ok = cap->open(a.width, a.height, a.fps, on_capture);
+          cam_switch.Opened(ok);
+          if (ok) {
+            LOG_INFO("camera on");
+          } else if (!g_done.load()) {  
+            LOG_ERR("video capture open failed");
+            emit_error("video_capture_reopen");
+          }
+          break;
+        }
+        case CameraAction::Close:
+          cap->close();
+          cam_switch.Closed();
+          LOG_INFO("camera off");
+          break;
+        case CameraAction::None:
+          break;
+      }
+    }
+    ::usleep(100000);
+  }
 
-  if (cap) cap->close();
   ::shutdown(cfd, SHUT_RDWR);
+  {
+    int rfd = raw_cfd.load();
+    if (rfd >= 0) ::shutdown(rfd, SHUT_RDWR);
+  }
+  if (cap) cap->close();
   ::close(cfd);
 
-  ::shutdown(raw_lfd, SHUT_RDWR);
-  int rfd = raw_cfd.load();
-  if (rfd >= 0) ::shutdown(rfd, SHUT_RDWR);
-  if (raw_th.joinable()) raw_th.join();
-  if (rfd >= 0) ::close(rfd);
-  ::close(raw_lfd);
+  stop_raw();
 
   vpx_codec_destroy(&enc_ctx);
 

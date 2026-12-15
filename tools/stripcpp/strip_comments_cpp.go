@@ -1,5 +1,5 @@
 // strip-comments-cpp walks one or more directories and rewrites every
-// C/C++ source and header file with its comments removed. It is a
+// C/C++ source and header file (and Qt style sheet) with its comments removed. It is a
 // small hand-written scanner, not a regex pass: it tracks string
 // literals, char literals, raw strings and preprocessor lines well
 // enough not to touch a comment-looking sequence inside any of them.
@@ -64,6 +64,8 @@ import (
 var cppExts = map[string]bool{
 	".c": true, ".cc": true, ".cpp": true, ".cxx": true,
 	".h": true, ".hh": true, ".hpp": true,
+	// Qt style sheets: CSS, so /* */ comments only, and no // or ' outside them.
+	".qss": true,
 }
 
 // shouldSkipDir reports whether a directory, by its base name alone,

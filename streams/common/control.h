@@ -67,6 +67,11 @@ void control_loop(int fd,
                   std::atomic<bool>& done,
                   std::function<void(const ControlMsg&)> on_msg);
 
+void control_loop_idle(int fd,
+                       std::atomic<bool>& done,
+                       std::function<void(const ControlMsg&)> on_msg,
+                       std::function<void()> on_idle);
+
 void stats_loop(Stats& s,
                 JitterTracker* jt,
                 std::atomic<bool>& done,

@@ -1,0 +1,20 @@
+# The keeper exits with the passphrase window open, after a wrong
+# passphrase. The window closes and its strike goes with it.
+#
+# The settings of this keeper life do not matter: it never unlocks.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"wrong"}
+expect sent keeper unlock as $unlock1
+keeper {"id":"$unlock1","ok":false,"code":"wrong_passphrase"}
+expect screen=passphrase_window strikes=1
+
+system keeper_gone
+expect screen=cover mode=none strikes=0 pending=0
+expect nothing-sent

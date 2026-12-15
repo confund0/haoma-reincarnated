@@ -1,0 +1,32 @@
+# File, Quit from the soft-lock cover. It sends lock with hard-lock, and
+# it ends the client and the keeper life.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+keeper {"id":"$unlock1","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+system idle_timer
+expect sent keeper idle as $idle1
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle1","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock haoma-addr=set
+
+person file_quit
+expect screen=cover quitting=yes shown=no
+expect sent keeper lock as $lock1 screen=cover
+keeper {"event":"mode_changed","mode":"hard-lock","reason":"person"}
+keeper {"id":"$lock1","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock haoma-addr=empty pending=0
+expect nothing-sent

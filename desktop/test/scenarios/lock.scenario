@@ -1,0 +1,266 @@
+# Each lock mode, its right path and its wrong paths: hard-lock,
+# unlocked, soft-lock and safe-lock; a wrong PIN, a PIN the keeper
+# cannot check, three wrong PINs at soft-lock, wrong passphrases, an
+# unlock refused for another reason, and a daemon that ends.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0 (no deadline).
+
+# --- hard-lock --------------------------------------------------------
+
+# The keeper starts at hard-lock: the cover.
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock shown=yes pin-checks=0 strikes=0 refused=none pending=0 haoma-addr=empty
+
+# Armed, then the arming runs out: the cover again, nothing sent.
+system arm_keys
+expect screen=armed
+system arm_timeout
+expect screen=cover
+expect nothing-sent
+
+# A wrong PIN opens nothing and shows nothing.
+system arm_keys
+person submit_unlock_pin
+expect screen=cover pin-checks=1
+request keeper check_pin {"pin":"9999"}
+expect sent keeper check_pin as $pin1 screen=cover
+keeper {"id":"$pin1","ok":true,"match":false}
+expect screen=cover pin-checks=0 refused=none
+
+# A PIN the keeper cannot check opens nothing either.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin2
+keeper {"id":"$pin2","ok":false,"code":"vault_failed"}
+expect screen=cover pin-checks=0 refused=vault_failed
+
+# The right PIN opens the passphrase window; it runs out.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin3
+keeper {"id":"$pin3","ok":true,"match":true}
+expect screen=passphrase_window pin-checks=0 strikes=0
+# A match clears the code of the refused PIN check before it.
+expect refused=none
+system passphrase_timeout
+expect screen=cover mode=hard-lock
+expect nothing-sent
+
+# The PIN again. Another client holds the vault: the window stays and
+# shows it, no strike.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin4
+keeper {"id":"$pin4","ok":true,"match":true}
+person submit_passphrase
+expect screen=unlocking
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1 screen=unlocking
+keeper {"id":"$unlock1","ok":false,"code":"vault_locked"}
+expect screen=passphrase_window strikes=0 refused=vault_locked
+
+# One wrong passphrase.
+person submit_passphrase
+request keeper unlock {"passphrase":"wrong"}
+expect sent keeper unlock as $unlock2
+keeper {"id":"$unlock2","ok":false,"code":"wrong_passphrase"}
+expect screen=passphrase_window strikes=1 refused=wrong_passphrase
+
+# Two.
+person submit_passphrase
+request keeper unlock {"passphrase":"wrong"}
+expect sent keeper unlock as $unlock3
+keeper {"id":"$unlock3","ok":false,"code":"wrong_passphrase"}
+expect screen=passphrase_window strikes=2
+
+# Three close the window; the mode is kept.
+person submit_passphrase
+request keeper unlock {"passphrase":"wrong"}
+expect sent keeper unlock as $unlock4
+keeper {"id":"$unlock4","ok":false,"code":"wrong_passphrase"}
+expect screen=cover strikes=0 mode=hard-lock pending=0
+
+# The right passphrase, but the daemons fail to start and the keeper
+# keeps the haomad it started: it moves to safe-lock while the window
+# is unlocking, then refuses daemon_failed. The window stays, with no
+# strike.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin5
+keeper {"id":"$pin5","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlockFailed screen=unlocking
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"daemon_failed"}
+expect screen=unlocking mode=safe-lock
+keeper {"id":"$unlockFailed","ok":false,"code":"daemon_failed"}
+expect screen=passphrase_window mode=safe-lock refused=daemon_failed strikes=0 pending=0
+
+# The right passphrase again: unlocking, then the messenger when the
+# keeper reports unlocked, then its reply with haoma's address.
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock5 screen=unlocking
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $autoRead1
+expect screen=messenger mode=unlocked haoma-addr=empty
+keeper {"id":"$unlock5","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$autoRead1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger refused=none strikes=0 pending=0 haoma-addr=set
+
+# The settings of this keeper life.
+request keeper read_settings
+expect sent keeper read_settings as $read1
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect pending=0
+
+# --- unlocked to soft-lock --------------------------------------------
+
+# Idle: the cover at once, then the keeper's soft-lock. haoma keeps
+# running at soft-lock.
+system idle_timer
+expect screen=cover mode=unlocked
+expect sent keeper idle as $idle1 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+expect screen=cover mode=soft-lock
+keeper {"id":"$idle1","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock pending=0 haoma-addr=set
+
+# A wrong PIN at soft-lock opens nothing.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"9999"}
+expect sent keeper check_pin as $pin6
+keeper {"id":"$pin6","ok":true,"match":false}
+expect screen=cover mode=soft-lock pin-checks=0 refused=none
+
+# The right PIN: the keeper unlocks and sends mode_changed before its
+# check_pin reply. mode_changed opens the messenger.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin7
+expect screen=cover pin-checks=1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $autoRead2
+expect screen=messenger mode=unlocked pin-checks=1
+keeper {"id":"$pin7","ok":true,"match":true}
+keeper {"id":"$autoRead2","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger pin-checks=0 pending=0
+
+# --- soft-lock: three wrong PINs run safe-lock ------------------------
+
+system screen_lock
+expect sent keeper idle as $idle2 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle2","ok":true,"mode":"soft-lock"}
+expect mode=soft-lock
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"9999"}
+expect sent keeper check_pin as $pin8
+keeper {"id":"$pin8","ok":true,"match":false}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"9998"}
+expect sent keeper check_pin as $pin9
+keeper {"id":"$pin9","ok":true,"match":false}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"9997"}
+expect sent keeper check_pin as $pin10
+# The third: safe-lock comes before the reply. haoma stops.
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"pin_attempts"}
+expect screen=cover mode=safe-lock pin-checks=1 haoma-addr=empty
+keeper {"id":"$pin10","ok":true,"match":false}
+expect screen=cover mode=safe-lock pin-checks=0 pending=0
+
+# --- safe-lock --------------------------------------------------------
+
+# The right PIN opens the passphrase window, the passphrase the
+# messenger.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin11
+keeper {"id":"$pin11","ok":true,"match":true}
+expect screen=passphrase_window
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock6 screen=unlocking
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $autoRead3
+keeper {"id":"$unlock6","ok":true,"api_addr":"127.0.0.1:4101","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$autoRead3","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger mode=unlocked haoma-addr=set pending=0
+
+# Panic with the safe-lock panic action.
+system triple_escape
+expect screen=cover mode=unlocked
+expect sent keeper panic as $panic1 screen=cover
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"panic"}
+keeper {"id":"$panic1","ok":true,"mode":"safe-lock"}
+expect screen=cover mode=safe-lock haoma-addr=empty pending=0
+
+# --- safe-lock to hard-lock with the passphrase window open -----------
+
+# A wrong passphrase, then haomad ends on its own: hard-lock. The
+# window stays and keeps its error and its strike.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin12
+keeper {"id":"$pin12","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"wrong"}
+expect sent keeper unlock as $unlock7
+keeper {"id":"$unlock7","ok":false,"code":"wrong_passphrase"}
+expect screen=passphrase_window strikes=1 refused=wrong_passphrase
+keeper {"event":"daemon_died","name":"haomad"}
+keeper {"event":"mode_changed","mode":"hard-lock","reason":"daemon_died"}
+expect screen=passphrase_window mode=hard-lock strikes=1 refused=wrong_passphrase
+
+# --- hard-lock: the right passphrase ----------------------------------
+
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock8 screen=unlocking
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $autoRead4
+keeper {"id":"$unlock8","ok":true,"api_addr":"127.0.0.1:4102","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$autoRead4","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger mode=unlocked refused=none strikes=0 haoma-addr=set pending=0
+
+# --- haoma ends on its own while unlocked: safe-lock ------------------
+
+keeper {"event":"daemon_died","name":"haoma"}
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"daemon_died"}
+expect screen=cover mode=safe-lock haoma-addr=empty
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin13
+keeper {"id":"$pin13","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock9
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $autoRead5
+keeper {"id":"$unlock9","ok":true,"api_addr":"127.0.0.1:4103","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$autoRead5","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger haoma-addr=set
+
+# --- File, Quit: hard-lock --------------------------------------------
+
+person file_quit
+expect screen=cover
+expect sent keeper lock as $lock1 screen=cover
+keeper {"event":"mode_changed","mode":"hard-lock","reason":"person"}
+keeper {"id":"$lock1","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=0 haoma-addr=empty
+expect nothing-sent

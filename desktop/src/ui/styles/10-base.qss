@@ -1,0 +1,206 @@
+
+QWidget {
+    background-color: {{bg_base}};
+    color: {{fg_primary}};
+    font-size: {{base_font_size}}pt;
+}
+
+QToolTip {
+    background-color: {{bg_banner}};
+    color: {{fg_primary}};
+    border: 1px solid {{divider}};
+    padding: 4px 8px;
+}
+
+QMenuBar {
+    background-color: {{bg_bar}};
+    color: {{fg_primary}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QMenuBar::item {
+    background: transparent;
+    padding: 4px 10px;
+}
+
+QMenuBar::item:selected,
+QMenuBar::item:pressed {
+    background-color: {{sel_bg}};
+    color: {{sel_fg}};
+}
+
+QMenu {
+    background-color: {{bg_bar}};
+    color: {{fg_primary}};
+    border: 1px solid {{divider}};
+}
+
+QMenu::item {
+    padding: 5px 24px 5px 24px;
+}
+
+QMenu::item:selected {
+    background-color: {{sel_bg}};
+    color: {{sel_fg}};
+}
+
+QMenu::item:disabled {
+    color: {{fg_dim}};
+}
+
+QMenu::separator {
+    height: 1px;
+    background: {{divider}};
+    margin: 4px 8px;
+}
+
+QLineEdit,
+QTextEdit,
+QPlainTextEdit {
+    background-color: {{bg_field}};
+    border: 1px solid {{divider}};
+    border-radius: 4px;
+    padding: 4px;
+    selection-background-color: {{sel_bg}};
+    selection-color: {{sel_fg}};
+}
+
+QLineEdit:focus,
+QTextEdit:focus,
+QPlainTextEdit:focus {
+    border: 1px solid {{fg_link}};
+}
+
+QLineEdit,
+QSpinBox,
+QComboBox,
+haoma--desktop--PassphraseField {
+    color: {{fg_heading}};
+}
+
+QTextEdit,
+QPlainTextEdit {
+    color: {{fg_primary}};
+}
+
+haoma--desktop--PassphraseField {
+    background-color: {{bg_field}};
+    border: 1px solid {{divider}};
+    border-radius: 4px;
+}
+
+haoma--desktop--PassphraseField:focus {
+    border: 1px solid {{fg_link}};
+}
+
+QPushButton {
+    background-color: {{bg_bar}};
+    color: {{fg_primary}};
+    border: 1px solid {{divider}};
+    border-radius: 4px;
+    padding: 5px 14px;
+}
+
+QPushButton:hover {
+    background-color: {{bg_hover}};
+}
+
+QPushButton:disabled {
+    color: {{fg_dim}};
+}
+
+QPushButton[role="primary"] {
+    background-color: {{btn_primary}};
+    color: {{fg_on_primary}};
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 6px 24px;
+    font-weight: bold;
+}
+
+QPushButton[role="primary"]:disabled {
+    background-color: {{bg_bar}};
+    color: {{fg_dim}};
+}
+
+QPushButton[role="link"] {
+    background: transparent;
+    border: 1px solid transparent;
+    color: {{fg_link}};
+    font-weight: bold;
+}
+
+QPushButton[role="outline"],
+QPushButton[role="danger"] {
+    background: transparent;
+    color: {{fg_link}};
+    border: 1px solid {{fg_link}};
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-weight: bold;
+}
+
+QPushButton[role="danger"] {
+    color: {{fg_bad}};
+    border-color: {{fg_bad}};
+}
+
+QPushButton[role="outline"]:hover,
+QPushButton[role="danger"]:hover {
+    background-color: {{bg_hover}};
+}
+
+QPushButton[role="link"]:disabled,
+QPushButton[role="outline"]:disabled,
+QPushButton[role="danger"]:disabled {
+    color: {{fg_dim}};
+    border-color: {{divider}};
+}
+
+QPushButton[role="link"]:disabled {
+    border-color: transparent;
+}
+
+QPushButton:focus {
+    border-color: {{fg_heading}};
+}
+
+QLabel[status="ok"],
+QLabel[status="warn"],
+QLabel[status="attention"],
+QLabel[status="danger"] {
+    color: {{fg_on_status}};
+    border-radius: 4px;
+    padding: 3px 10px;
+}
+
+QLabel[status="ok"] { background-color: {{c_ok}}; }
+QLabel[status="warn"] { background-color: {{c_warn}}; }
+QLabel[status="attention"] { background-color: {{c_attention}}; }
+QLabel[status="danger"] { background-color: {{c_danger}}; }
+
+QToolButton[status="attention"] {
+    background-color: {{c_attention}};
+    color: {{fg_on_status}};
+    border-radius: 4px;
+}
+
+QSplitter::handle {
+    background-color: {{divider}};
+}
+
+QScrollBar:vertical {
+    background: {{bg_bar}};
+    width: 10px;
+}
+
+QScrollBar::handle:vertical {
+    background: {{divider}};
+    border-radius: 4px;
+    min-height: 24px;
+}
+
+QScrollBar::add-line,
+QScrollBar::sub-line {
+    height: 0;
+}

@@ -1,0 +1,235 @@
+# Idle and closing, from every screen. The idle timer, the screensaver,
+# the screen lock and suspend draw the cover at once, before the keeper
+# answers. Closing (the close button or Alt+F4) hides the window and
+# runs the idle action. A hidden window cannot be armed. File, Quit from
+# the messenger ends the file: it ends the client and the keeper life.
+# The file-quit files cover File, Quit from the other screens.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0. Before the first unlock the keeper does not
+# know them: idle keeps the mode.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+
+# --- hard-lock, before the first unlock -------------------------------
+
+# The screensaver while armed.
+system arm_keys
+expect screen=armed
+system screensaver
+expect screen=cover
+expect sent keeper idle as $idle1 screen=cover
+keeper {"id":"$idle1","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=0
+
+# The screen lock with the passphrase window open.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+expect screen=passphrase_window
+system screen_lock
+expect screen=cover
+expect sent keeper idle as $idle2 screen=cover
+keeper {"id":"$idle2","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=0
+
+# The close button while armed: hidden, idle runs and keeps hard-lock.
+system arm_keys
+expect screen=armed
+system close_window
+expect screen=cover shown=no
+expect sent keeper idle as $idle3 screen=cover
+keeper {"id":"$idle3","ok":true,"mode":"hard-lock"}
+system second_launch
+expect screen=cover shown=yes mode=hard-lock pending=0
+
+# The close button with the passphrase window open.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin4
+keeper {"id":"$pin4","ok":true,"match":true}
+expect screen=passphrase_window
+system close_window
+expect screen=cover shown=no
+expect sent keeper idle as $idle4 screen=cover
+keeper {"id":"$idle4","ok":true,"mode":"hard-lock"}
+system second_launch
+expect screen=cover shown=yes pending=0
+
+# The close button while unlocking: the unlock succeeds and opens
+# nothing. It is the first unlock, so the keeper knows the idle action
+# when it runs idle next: soft-lock.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin5
+keeper {"id":"$pin5","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock2 screen=unlocking
+system close_window
+expect screen=cover shown=no
+expect sent keeper idle as $idle5 screen=cover
+expect stale $unlock2
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+keeper {"id":"$unlock2","ok":true,"api_addr":"127.0.0.1:4101","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle5","ok":true,"mode":"soft-lock"}
+expect screen=cover shown=no mode=soft-lock haoma-addr=set pending=0
+
+# A hidden window cannot be armed. Shown, the same cover can be: the
+# second launch shows it, arming works, then the close hides it again
+# and arming does nothing.
+system second_launch
+expect screen=cover shown=yes
+system arm_keys
+expect screen=armed
+system arm_timeout
+expect screen=cover
+system close_window
+expect sent keeper idle as $idle6 screen=cover
+keeper {"id":"$idle6","ok":true,"mode":"soft-lock"}
+system arm_keys
+expect screen=cover shown=no
+system second_launch
+expect screen=cover shown=yes mode=soft-lock pending=0
+
+# --- the idle family from the messenger -------------------------------
+
+# The PIN at soft-lock opens the messenger.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin6
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$pin6","ok":true,"match":true}
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger mode=unlocked
+
+# The idle timer: the cover while the mode is still unlocked.
+system idle_timer
+expect screen=cover mode=unlocked shown=yes
+expect sent keeper idle as $idle7 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle7","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock pending=0
+
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin7
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read2
+keeper {"id":"$pin7","ok":true,"match":true}
+keeper {"id":"$read2","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger
+
+# The screensaver.
+system screensaver
+expect screen=cover mode=unlocked
+expect sent keeper idle as $idle8 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle8","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock pending=0
+
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin8
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read3
+keeper {"id":"$pin8","ok":true,"match":true}
+keeper {"id":"$read3","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger
+
+# The screen lock.
+system screen_lock
+expect screen=cover mode=unlocked
+expect sent keeper idle as $idle9 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle9","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock pending=0
+
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin9
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read4
+keeper {"id":"$pin9","ok":true,"match":true}
+keeper {"id":"$read4","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger
+
+# Suspend.
+system suspend
+expect screen=cover mode=unlocked
+expect sent keeper idle as $idle10 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle10","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock pending=0
+
+# --- closing from the messenger ---------------------------------------
+
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin10
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read5
+keeper {"id":"$pin10","ok":true,"match":true}
+keeper {"id":"$read5","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger
+
+# The close button: hidden, on the cover, and the idle action runs.
+system close_window
+expect screen=cover shown=no mode=unlocked
+expect sent keeper idle as $idle11 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle11","ok":true,"mode":"soft-lock"}
+expect screen=cover shown=no mode=soft-lock pending=0
+# A second launch shows the running client's window, on the cover.
+system second_launch
+expect screen=cover shown=yes
+expect nothing-sent
+
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin11
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read6
+keeper {"id":"$pin11","ok":true,"match":true}
+keeper {"id":"$read6","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger
+
+system close_window
+expect screen=cover shown=no mode=unlocked
+expect sent keeper idle as $idle12 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle12","ok":true,"mode":"soft-lock"}
+expect screen=cover shown=no mode=soft-lock pending=0
+system second_launch
+expect screen=cover shown=yes
+
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin12
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read7
+keeper {"id":"$pin12","ok":true,"match":true}
+keeper {"id":"$read7","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger
+
+# File, Quit from the messenger: the cover, then hard-lock.
+person file_quit
+expect screen=cover
+expect sent keeper lock as $lock5 screen=cover
+keeper {"event":"mode_changed","mode":"hard-lock","reason":"person"}
+keeper {"id":"$lock5","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock haoma-addr=empty pending=0
+expect nothing-sent

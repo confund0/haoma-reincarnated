@@ -1,0 +1,106 @@
+# The age of the trash in the cover's notes. With trash_ttl_days on,
+# the Trash entry shows while an item in the trash is older than that.
+# An item's age comes from its own trashed time, else from the nearest
+# folder above it that has one, else from its modified time. Gone items
+# and items with no time have no age; items outside the trash have
+# none either. The check uses the items in the store and reads no disk:
+# it runs on each age event and on each change of the items. Times are
+# UTC. No keeper line: the cover's notes work before the keeper runs.
+
+expect trash-old=no tree-rev=0
+
+# The cover's notes do not run yet: the age event changes nothing and
+# is not kept.
+system notes_trash_age {"now":"20261014-120000","ttl_days":30}
+expect nothing-sent
+expect trash-old=no
+
+# The first scan: a note in the notes with an old modified time, a note
+# trashed exactly 30 days before, and a note trashed long before. No
+# age event came since the start: no.
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221430-a3f9.md","parent":"trash","kind":"note","id":"20261012-221430-a3f9","dir":true,"trashed":"20260914-120000"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20260101-000000"}],"garbage":{}}
+expect notes=1 trash=2 trash-old=no tree-rev=1
+
+# The age event: the note trashed long before is older than 30 days.
+# The event does not change the items.
+system notes_trash_age {"now":"20261014-120000","ttl_days":30}
+expect nothing-sent
+expect trash-old=yes tree-rev=1
+
+# It is deleted forever: the age is worked out again with the change of
+# the items. The note trashed exactly 30 days before is not older.
+person delete_forever {"key":"trash/20261011-120000-9e01.md"}
+expect sent disk delete_forever as $delete1
+disk {"id":"$delete1","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221430-a3f9.md","parent":"trash","kind":"note","id":"20261012-221430-a3f9","dir":true,"trashed":"20260914-120000"}]}
+expect trash=1 trash-old=no tree-rev=2 pending=0
+
+# The next age event, one second later: older.
+system notes_trash_age {"now":"20261014-120001","ttl_days":30}
+expect trash-old=yes
+
+# trash_ttl_days 0, missing, below 0 or not a number: off.
+system notes_trash_age {"now":"20261014-120001","ttl_days":0}
+expect trash-old=no
+system notes_trash_age {"now":"20261014-120001","ttl_days":30}
+expect trash-old=yes
+system notes_trash_age {"now":"20261014-120001"}
+expect trash-old=no
+system notes_trash_age {"now":"20261014-120001","ttl_days":30}
+expect trash-old=yes
+system notes_trash_age {"now":"20261014-120001","ttl_days":-5}
+expect trash-old=no
+system notes_trash_age {"now":"20261014-120001","ttl_days":30}
+expect trash-old=yes
+system notes_trash_age {"now":"20261014-120001","ttl_days":"x"}
+expect trash-old=no
+
+# A longer time: not older.
+system notes_trash_age {"now":"20261014-120001","ttl_days":31}
+expect trash-old=no
+system notes_trash_age {"now":"20261014-120001","ttl_days":30}
+expect trash-old=yes tree-rev=2
+expect nothing-sent
+
+# Deleted forever: the trash is empty, no.
+person delete_forever {"key":"trash/20261012-221430-a3f9.md"}
+expect sent disk delete_forever as $delete2
+disk {"id":"$delete2","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true,"modified":"20200101-000000"}]}
+expect trash=0 trash-old=no tree-rev=3
+
+# Items with no trashed time of their own, found by a scan:
+# - a note under a folder trashed 4 days before: the folder's time
+#   counts, not the note's old modified time;
+# - a note two folders down, the folder between with no time: the
+#   nearest folder with a time counts;
+# - a folder made only to hold an item, with no time at all, and the
+#   recent note in it;
+# - an imported item with no time.
+# None is older than 30 days.
+system notes_scan_timer
+expect sent disk scan as $scan2
+disk {"id":"$scan2","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221501-b7c1","parent":"trash","kind":"folder","container":true,"id":"20261012-221501-b7c1","trashed":"20261010-000000"},{"key":"trash/20261012-221501-b7c1/20261001-000000-1111.md","parent":"trash/20261012-221501-b7c1","kind":"note","id":"20261001-000000-1111","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221501-b7c1/20261005-000000-2222","parent":"trash/20261012-221501-b7c1","kind":"folder","container":true,"id":"20261005-000000-2222"},{"key":"trash/20261012-221501-b7c1/20261005-000000-2222/20261001-000000-3333.md","parent":"trash/20261012-221501-b7c1/20261005-000000-2222","kind":"note","id":"20261001-000000-3333","dir":true,"modified":"20200101-000000"},{"key":"trash/20261013-000000-4444","parent":"trash","kind":"folder","container":true,"id":"20261013-000000-4444"},{"key":"trash/20261013-000000-4444/20261013-000000-5555.md","parent":"trash/20261013-000000-4444","kind":"note","id":"20261013-000000-5555","dir":true,"trashed":"20261013-000000"},{"key":"trash/stuff","parent":"trash","kind":"imported","container":true}],"garbage":{}}
+expect trash=7 gone=0 trash-old=no tree-rev=4
+
+# A note under the folder with no time, with no trashed time of its
+# own: its old modified time counts.
+system notes_scan_timer
+expect sent disk scan as $scan3
+disk {"id":"$scan3","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221501-b7c1","parent":"trash","kind":"folder","container":true,"id":"20261012-221501-b7c1","trashed":"20261010-000000"},{"key":"trash/20261012-221501-b7c1/20261001-000000-1111.md","parent":"trash/20261012-221501-b7c1","kind":"note","id":"20261001-000000-1111","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221501-b7c1/20261005-000000-2222","parent":"trash/20261012-221501-b7c1","kind":"folder","container":true,"id":"20261005-000000-2222"},{"key":"trash/20261012-221501-b7c1/20261005-000000-2222/20261001-000000-3333.md","parent":"trash/20261012-221501-b7c1/20261005-000000-2222","kind":"note","id":"20261001-000000-3333","dir":true,"modified":"20200101-000000"},{"key":"trash/20261013-000000-4444","parent":"trash","kind":"folder","container":true,"id":"20261013-000000-4444"},{"key":"trash/20261013-000000-4444/20261001-000000-6666.md","parent":"trash/20261013-000000-4444","kind":"note","id":"20261001-000000-6666","dir":true,"modified":"20200101-000000"},{"key":"trash/20261013-000000-4444/20261013-000000-5555.md","parent":"trash/20261013-000000-4444","kind":"note","id":"20261013-000000-5555","dir":true,"trashed":"20261013-000000"},{"key":"trash/stuff","parent":"trash","kind":"imported","container":true}],"garbage":{}}
+expect trash=8 trash-old=yes tree-rev=5
+
+# It is deleted by hand: a gone item has no age.
+system notes_scan_timer
+expect sent disk scan as $scan4
+disk {"id":"$scan4","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221501-b7c1","parent":"trash","kind":"folder","container":true,"id":"20261012-221501-b7c1","trashed":"20261010-000000"},{"key":"trash/20261012-221501-b7c1/20261001-000000-1111.md","parent":"trash/20261012-221501-b7c1","kind":"note","id":"20261001-000000-1111","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221501-b7c1/20261005-000000-2222","parent":"trash/20261012-221501-b7c1","kind":"folder","container":true,"id":"20261005-000000-2222"},{"key":"trash/20261012-221501-b7c1/20261005-000000-2222/20261001-000000-3333.md","parent":"trash/20261012-221501-b7c1/20261005-000000-2222","kind":"note","id":"20261001-000000-3333","dir":true,"modified":"20200101-000000"},{"key":"trash/20261013-000000-4444","parent":"trash","kind":"folder","container":true,"id":"20261013-000000-4444"},{"key":"trash/20261013-000000-4444/20261013-000000-5555.md","parent":"trash/20261013-000000-4444","kind":"note","id":"20261013-000000-5555","dir":true,"trashed":"20261013-000000"},{"key":"trash/stuff","parent":"trash","kind":"imported","container":true}],"garbage":{}}
+expect trash=7 gone=1 trash-old=no tree-rev=6
+
+# A note trashed in 1900: older than 30 days, and older than the
+# longest time, 36500 days, which a larger value stands for.
+system notes_scan_timer
+expect sent disk scan as $scan5
+disk {"id":"$scan5","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true,"modified":"20200101-000000"},{"key":"trash/19000101-000000-7777.md","parent":"trash","kind":"note","id":"19000101-000000-7777","dir":true,"trashed":"19000101-000000"},{"key":"trash/20261012-221501-b7c1","parent":"trash","kind":"folder","container":true,"id":"20261012-221501-b7c1","trashed":"20261010-000000"},{"key":"trash/20261012-221501-b7c1/20261001-000000-1111.md","parent":"trash/20261012-221501-b7c1","kind":"note","id":"20261001-000000-1111","dir":true,"modified":"20200101-000000"},{"key":"trash/20261012-221501-b7c1/20261005-000000-2222","parent":"trash/20261012-221501-b7c1","kind":"folder","container":true,"id":"20261005-000000-2222"},{"key":"trash/20261012-221501-b7c1/20261005-000000-2222/20261001-000000-3333.md","parent":"trash/20261012-221501-b7c1/20261005-000000-2222","kind":"note","id":"20261001-000000-3333","dir":true,"modified":"20200101-000000"},{"key":"trash/20261013-000000-4444","parent":"trash","kind":"folder","container":true,"id":"20261013-000000-4444"},{"key":"trash/20261013-000000-4444/20261013-000000-5555.md","parent":"trash/20261013-000000-4444","kind":"note","id":"20261013-000000-5555","dir":true,"trashed":"20261013-000000"},{"key":"trash/stuff","parent":"trash","kind":"imported","container":true}],"garbage":{}}
+expect trash=8 gone=1 trash-old=yes tree-rev=7
+system notes_trash_age {"now":"20261014-120001","ttl_days":99999}
+expect trash-old=yes tree-rev=7 pending=0

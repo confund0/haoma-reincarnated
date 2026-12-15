@@ -47,6 +47,11 @@ A release has these files:
 - `haoma-vX.Y.Z-beta-android-arm64.apk` — signed Android app.
 - `haoma-vX.Y.Z-beta-linux-amd64.tar.gz` — Linux desktop binaries,
   built on Alpine 3.23.
+- `haoma-text-vX.Y.Z-beta-alpine3.23-x86_64.apk` and
+  `haoma-notes-vX.Y.Z-beta-alpine3.23-x86_64.apk` — Alpine 3.23
+  packages, signed.
+- `haoma-text-vX.Y.Z-beta-debian13-amd64.deb` and
+  `haoma-notes-vX.Y.Z-beta-debian13-amd64.deb` — Debian 13 packages.
 - `SHA256SUMS` and `SHA256SUMS.minisig` — checksums and their
   signature.
 
@@ -98,6 +103,45 @@ build from source (below).
    Empty = the insecure default; change it with `/change-pass`.
 
 Per-GUI manual: `docs/HAOMA-TEXT.md`.
+
+### Linux packages (Alpine 3.23, Debian 13)
+
+Install one of the two packages:
+
+- `haoma-text`: the terminal client, the two daemons, `haoma-vault`
+  and the call binaries.
+- `haoma-notes`: all of `haoma-text`, plus the desktop app
+  `haoma-notes`. It takes the place of `haoma-text`.
+
+Both install `tor`. Calls need PipeWire and WirePlumber; message
+banners need `notify-send`, `gdbus` and a desktop notification
+service. These are unenforced dependencies: the packages only
+recommend them, so you choose whether to install them. Without them
+the apps run, but calls or banners may not work. At each unlock
+`haoma-notes` checks for them and lists each missing one in Status,
+Info, with its package.
+
+Alpine 3.23, as root:
+
+1. Download the package and verify it (`docs/HOWTO-VERIFY.md`).
+2. Copy `keys/haoma.rsa.pub` from this repo to `/etc/apk/keys/`.
+   apk then checks the package's signature.
+3. `apk add ./haoma-text-vX.Y.Z-beta-alpine3.23-x86_64.apk`
+   (or the `haoma-notes` file).
+4. For calls and banners: `apk add pipewire wireplumber libnotify glib`.
+5. To change from `haoma-text` to `haoma-notes`: `apk del haoma-text`
+   first, then `apk add` the `haoma-notes` file.
+
+Debian 13, as root:
+
+1. Download the package and verify it (`docs/HOWTO-VERIFY.md`).
+2. `apt install ./haoma-text-vX.Y.Z-beta-debian13-amd64.deb`
+   (or the `haoma-notes` file). apt installs PipeWire, WirePlumber,
+   `notify-send` and `gdbus` too, unless recommended packages are
+   turned off. To change from `haoma-text` to `haoma-notes`, install
+   the `haoma-notes` file: apt removes `haoma-text`.
+
+Manual of the desktop app: `docs/HAOMA-NOTES.md`.
 
 ## Build from source
 

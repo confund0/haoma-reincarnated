@@ -1,0 +1,32 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: haoma
+Source: https://github.com/confund0/haoma-reincarnated
+Comment:
+ haoma-notes links the lumos-md editor, fetched at build time from
+ https://github.com/confund0/lumos-md (AGPL-3.0-only, with tables under
+ Unicode-3.0 and CC-BY-4.0; see the copyright file of that project).
+
+Files: *
+Copyright: 2025-2026 confundo
+License: AGPL-3.0-or-later
+
+Files: backend/internal/bencode/*
+Copyright: anacrolix/torrent authors
+License: MPL-2.0
+
+Files: backend/internal/pair/effshort_words.txt
+ mobile/Android/app/src/main/assets/effshort_words.txt
+Copyright: Electronic Frontier Foundation
+License: CC-BY-3.0
+
+License: AGPL-3.0-or-later
+ On Debian systems, the full text of the GNU Affero General Public
+ License version 3 is in /usr/share/common-licenses/AGPL-3.0.
+
+License: MPL-2.0
+ On Debian systems, the full text of the Mozilla Public License
+ version 2.0 is in /usr/share/common-licenses/MPL-2.0.
+
+License: CC-BY-3.0
+ On Debian systems, the full text of the Creative Commons Attribution
+ 3.0 Unported license is in /usr/share/common-licenses/CC-BY-3.0.

@@ -1,0 +1,1216 @@
+
+QWidget#messengerSide {
+    background-color: {{bg_bar}};
+    border-right: 1px solid {{divider}};
+}
+
+QWidget#messengerChatsTitleRow {
+    background-color: {{bg_bar}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QLabel#messengerChatsTitle {
+    background: transparent;
+    color: {{fg_primary}};
+    font-weight: bold;
+    padding: 10px 10px;
+}
+
+QToolButton#messengerOwnState {
+    border: none;
+    border-radius: 7px;
+    min-width: 14px;
+    max-width: 14px;
+    min-height: 14px;
+    max-height: 14px;
+    padding: 0;
+    background-color: {{c_presence_available}};
+}
+
+QToolButton#messengerOwnState[state="away"] {
+    background-color: {{c_presence_away}};
+}
+
+QToolButton#messengerOwnState[state="busy"] {
+    background-color: {{c_presence_busy}};
+}
+
+QListView#messengerChats {
+    background-color: {{bg_bar}};
+    border: none;
+    outline: none;
+}
+
+QListView#messengerChats::item {
+    border: none;
+    border-radius: 8px;
+    margin: 1px 6px;
+}
+
+QListView#messengerChats::item:hover {
+    background-color: {{bg_hover}};
+}
+
+QListView#messengerChats::item:selected {
+    background-color: {{bg_row_open}};
+}
+
+QLabel#messengerEmpty {
+    background: transparent;
+    color: {{fg_dim}};
+    padding: 12px;
+}
+
+QWidget#messengerSectionBar {
+    background-color: {{bg_bar}};
+    border-top: 1px solid {{divider}};
+}
+
+QWidget#messengerSectionBar QToolButton {
+    background: transparent;
+    border: none;
+    border-radius: 14px;
+    margin: 6px 8px;
+}
+
+QWidget#messengerSectionBar QToolButton:hover {
+    background-color: {{bg_hover}};
+}
+
+QWidget#messengerSectionBar QToolButton:checked {
+    background-color: {{bg_bar_selected}};
+}
+
+QTabWidget#messengerTabs::pane {
+    border: none;
+}
+
+QTabWidget#messengerTabs QTabBar::tab {
+    background-color: {{bg_base}};
+    color: {{fg_secondary}};
+    border: 1px solid {{divider}};
+    border-bottom: none;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    padding: 5px 12px;
+    margin: 4px 1px 0 1px;
+}
+
+QTabWidget#messengerTabs QTabBar::tab:selected {
+    background-color: {{bg_bubble_in}};
+    color: {{fg_primary}};
+}
+
+QTabWidget#messengerTabs QTabBar::tab:hover:!selected {
+    background-color: {{bg_hover}};
+}
+
+QMenu#messengerChatMenu,
+QMenu#messengerOwnStateMenu {
+    background-color: {{bg_bar}};
+    border: 1px solid {{divider}};
+    border-radius: 10px;
+    padding: 6px;
+}
+
+QMenu#messengerChatMenu::item,
+QMenu#messengerOwnStateMenu::item {
+    border-radius: 6px;
+    padding: 6px 18px 6px 12px;
+}
+
+QMenu#messengerChatMenu::item:selected,
+QMenu#messengerOwnStateMenu::item:selected {
+    background-color: {{bg_hover}};
+    color: {{fg_primary}};
+}
+
+QToolButton#messengerTabClose {
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    padding: 0;
+}
+
+QToolButton#messengerTabClose:hover {
+    background-color: {{bg_hover}};
+}
+
+QListView#messengerTimeline {
+    background-color: {{bg_base}};
+    border: none;
+    outline: none;
+}
+
+QTextEdit#bubbleSelector,
+QTextEdit#bubbleSelector:focus {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+QWidget#messengerChatHeader {
+    background-color: {{bg_bubble_in}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QLabel#messengerStartCallTitle {
+    color: {{fg_call_accent}};
+    background: transparent;
+    font-size: {{name_font_size}}pt;
+    font-weight: 600;
+}
+
+QPushButton#messengerStartVoiceCall,
+QPushButton#messengerStartVideoCall {
+    background-color: {{bg_popup_row}};
+    border: 1px solid {{divider_popup_row}};
+    border-radius: 6px;
+    padding: 0;
+}
+
+QPushButton#messengerStartVoiceCall:hover,
+QPushButton#messengerStartVideoCall:hover {
+    background-color: {{bg_hover}};
+}
+
+QLabel#messengerCallModeGlyph {
+    color: {{fg_call_mode}};
+    background: transparent;
+}
+
+QLabel#messengerCallModeName {
+    color: {{fg_call_accent}};
+    background: transparent;
+    font-weight: 600;
+}
+
+QLabel#messengerRingGlyph {
+    color: {{fg_call_peer}};
+    background: transparent;
+}
+
+QLabel#messengerRingTitle,
+QLabel#messengerRingFrom {
+    color: {{fg_primary}};
+    background: transparent;
+}
+
+QLabel#messengerRingWords,
+QLabel#messengerCallWords {
+    color: {{fg_secondary}};
+    background: transparent;
+    font-size: {{small_font_size}}pt;
+}
+
+QPushButton#messengerRingSilence,
+QPushButton#messengerRingDecline,
+QPushButton#messengerRingAnswer {
+    background: transparent;
+    border: none;
+    font-weight: 600;
+    padding: 6px 14px;
+}
+
+QPushButton#messengerRingSilence {
+    color: {{fg_secondary}};
+}
+
+QPushButton#messengerRingDecline {
+    color: {{c_call_red}};
+}
+
+QPushButton#messengerRingAnswer {
+    color: {{fg_call_answer}};
+}
+
+QPushButton#messengerRingSilence:hover,
+QPushButton#messengerRingDecline:hover,
+QPushButton#messengerRingAnswer:hover {
+    background-color: {{bg_hover}};
+}
+
+QLabel#messengerCallModeNote {
+    color: {{fg_dim}};
+    background: transparent;
+    font-size: {{small_font_size}}pt;
+}
+
+QWidget#messengerSearchBar {
+    background-color: {{bg_bubble_in}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QLineEdit#messengerSearchField {
+    background-color: {{bg_base}};
+    border: 1px solid {{divider}};
+    border-radius: 14px;
+    padding: 4px 10px;
+    placeholder-text-color: {{fg_secondary}};
+}
+
+QLineEdit#messengerSearchField:focus {
+    border-color: {{fg_link}};
+}
+
+QLabel#messengerSearchCounter {
+    background: transparent;
+    color: {{fg_secondary}};
+    padding: 0 6px;
+}
+
+QLabel#messengerSearchCounter[matches="true"] {
+    color: {{fg_accent}};
+}
+
+QToolButton#messengerChatSearchButton,
+QToolButton#messengerSearchOlder,
+QToolButton#messengerSearchNewer,
+QToolButton#messengerSearchClose {
+    background: transparent;
+    border: none;
+    border-radius: 14px;
+}
+
+QToolButton#messengerChatSearchButton:hover,
+QToolButton#messengerSearchOlder:hover,
+QToolButton#messengerSearchNewer:hover,
+QToolButton#messengerSearchClose:hover {
+    background-color: {{bg_hover}};
+}
+
+QToolButton#messengerJumpToLatest {
+    background-color: {{bg_bubble_in}};
+    border: 1px solid {{divider}};
+    border-radius: 20px;
+}
+
+QToolButton#messengerJumpToLatest[unseen="true"] {
+    background-color: {{c_attention}};
+    border-color: {{c_attention}};
+}
+
+QWidget#messengerCompose {
+    background-color: {{bg_base}};
+}
+
+QPlainTextEdit#messengerComposeText,
+QPlainTextEdit#messengerComposeText:focus {
+    background: transparent;
+    border: none;
+    padding: 0;
+    placeholder-text-color: {{fg_secondary}};
+}
+
+QToolButton#messengerComposeEmoji {
+    background: transparent;
+    border: none;
+    border-radius: 16px;
+}
+
+QToolButton#messengerComposeEmoji:hover {
+    background-color: {{divider}};
+}
+
+QToolButton#messengerComposeSend {
+    background: transparent;
+    border: none;
+    border-radius: 20px;
+}
+
+QToolButton#messengerComposeSend:hover {
+    background-color: {{bg_hover}};
+}
+
+QToolButton#messengerComposeSend[ready="true"] {
+    background-color: {{bg_send}};
+}
+
+QWidget#inWindowPopupPanel QLabel {
+    background: transparent;
+}
+
+QLabel#fileListTitle,
+QLabel#fileListConfirmTitle,
+QLabel#attachTitle {
+    color: {{fg_primary}};
+    font-size: {{name_font_size}}pt;
+    font-weight: 600;
+    padding: 2px 2px 6px 2px;
+}
+
+QLabel#fileListWords,
+QLabel#fileListConfirm {
+    color: {{fg_secondary}};
+}
+
+QListWidget#fileListRows {
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+QListView#messengerEmojiGrid {
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+QLabel#messengerEmojiNone {
+    background: transparent;
+    color: {{fg_dim}};
+}
+
+QToolButton#messengerEmojiCategory {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+}
+
+QToolButton#messengerEmojiCategory:hover {
+    background-color: {{bg_hover}};
+}
+
+QToolButton#messengerEmojiCategory:checked {
+    background-color: {{bg_bar_selected}};
+}
+
+QWidget#messengerStyleBox {
+    background-color: {{bg_bubble_in}};
+    border: 2px solid {{bg_send}};
+    border-radius: 7px;
+}
+
+QWidget#messengerStyleBox QToolButton {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    min-width: 30px;
+    min-height: 30px;
+    color: {{fg_primary}};
+    font-size: {{name_font_size}}pt;
+}
+
+QWidget#messengerStyleBox QToolButton:hover {
+    background-color: {{bg_hover}};
+}
+
+QWidget#messengerStyleBox QToolButton:checked {
+    background-color: {{bg_bar_selected}};
+}
+
+QWidget#messengerStyleBox QToolButton:disabled {
+    color: {{fg_dim}};
+}
+
+QLabel#messengerSectionEmpty {
+    color: {{fg_dim}};
+}
+
+QWidget#messengerStatusBar {
+    background-color: {{bg_bar}};
+    border-top: 1px solid {{divider}};
+}
+
+QLabel#detailsTitle,
+QLabel#settingsTitle,
+QLabel#contactsTitle {
+    background-color: {{bg_bubble_in}};
+    color: {{fg_primary}};
+    font-size: {{name_font_size}}pt;
+    font-weight: 500;
+    border-bottom: 1px solid {{divider}};
+    padding: 10px 16px;
+}
+
+QScrollArea#detailsScroll,
+QWidget#detailsBody {
+    background-color: {{bg_base}};
+}
+
+QLabel#detailsLabel {
+    color: {{fg_heading}};
+    font-weight: bold;
+}
+
+QLabel#detailsDescription {
+    color: {{fg_secondary}};
+    font-size: {{small_font_size}}pt;
+}
+
+QFrame#detailsDivider {
+    background-color: {{divider}};
+}
+
+QCheckBox#detailsReceipts,
+QCheckBox#detailsMute,
+QCheckBox#detailsRisks {
+    color: {{fg_link}};
+}
+
+QLineEdit#detailsNick {
+    placeholder-text-color: {{fg_secondary}};
+}
+
+QComboBox#detailsRetention,
+QComboBox#settingsLevels,
+QComboBox#settingsChoice,
+QSpinBox#settingsSeconds {
+    background-color: {{bg_field}};
+    border: 1px solid {{divider}};
+    border-radius: 4px;
+    padding: 4px 8px;
+    min-width: 6em;
+}
+
+QComboBox#settingsLevels,
+QComboBox#settingsChoice,
+QSpinBox#settingsSeconds {
+    min-width: 8em;
+}
+
+QComboBox#detailsRetention {
+    color: {{fg_link}};
+}
+
+QComboBox#detailsRetention:focus,
+QComboBox#settingsLevels:focus,
+QComboBox#settingsChoice:focus,
+QSpinBox#settingsSeconds:focus {
+    border: 1px solid {{fg_link}};
+}
+
+QComboBox#detailsRetention::drop-down,
+QComboBox#settingsLevels::drop-down,
+QComboBox#settingsChoice::drop-down {
+    border: none;
+    background: transparent;
+    width: 20px;
+}
+
+QLabel#detailsDanger {
+    color: {{fg_bad}};
+    font-weight: bold;
+}
+
+QWidget#settingsColumn {
+    background-color: {{bg_bar}};
+    border-right: 1px solid {{divider}};
+}
+
+QPushButton#settingsSectionItem {
+    background: transparent;
+    color: {{fg_primary}};
+    border: none;
+    border-left: 3px solid transparent;
+    text-align: left;
+    padding: 9px 16px 9px 13px;
+    font-size: {{name_font_size}}pt;
+}
+
+QPushButton#settingsSectionItem:hover {
+    background-color: {{bg_hover}};
+}
+
+QPushButton#settingsSectionItem:checked {
+    background-color: {{bg_bubble_in}};
+    border-left: 3px solid {{fg_link}};
+    font-weight: bold;
+}
+
+QPushButton#settingsSectionItem[changed="true"] {
+    color: {{c_attention}};
+}
+
+QScrollArea#settingsScroll,
+QWidget#settingsBody {
+    background-color: {{bg_base}};
+}
+
+QLabel#settingsGroup {
+    color: {{fg_primary}};
+    font-weight: 600;
+}
+
+QLabel#settingsLabel {
+    color: {{fg_link}};
+}
+
+QFrame#settingsDivider {
+    background-color: {{divider}};
+}
+
+QLabel#settingsInfo,
+QLabel#securitySaving {
+    color: {{fg_secondary}};
+}
+
+QLabel#statusName {
+    color: {{fg_secondary}};
+}
+
+QLabel#statusValue[tone="ok"] {
+    color: {{c_ok}};
+}
+
+QLabel#statusValue[tone="warn"] {
+    color: {{c_warn}};
+}
+
+QLabel#statusValue[tone="bad"] {
+    color: {{c_danger}};
+}
+
+QLabel#statusValue[tone="dim"] {
+    color: {{fg_dim}};
+}
+
+QLabel#noticeGlyph {
+    color: {{bg_base}};
+    font-weight: 700;
+    border-radius: 2px;
+    padding: 0px 4px;
+}
+
+QLabel#noticeGlyph[tone="ok"] {
+    background-color: {{c_ok}};
+}
+
+QLabel#noticeGlyph[tone="warn"] {
+    background-color: {{c_warn}};
+}
+
+QLabel#noticeGlyph[tone="bad"] {
+    background-color: {{c_danger}};
+}
+
+QLabel#noticeTitle {
+    font-weight: 600;
+}
+
+QLabel#noticeTitle[tone="ok"] {
+    color: {{c_ok}};
+}
+
+QLabel#noticeTitle[tone="warn"] {
+    color: {{c_warn}};
+}
+
+QLabel#noticeTitle[tone="bad"] {
+    color: {{c_danger}};
+}
+
+QLabel#settingsHint {
+    color: {{fg_secondary}};
+    font-size: {{small_font_size}}pt;
+}
+
+QLabel#settingsFolder {
+    color: {{fg_heading}};
+}
+
+QLabel#settingsFolder[empty="true"] {
+    color: {{fg_secondary}};
+}
+
+QLabel#settingsTorHead {
+    font-weight: bold;
+}
+
+QLabel#settingsReason,
+QLabel#settingsBarReasons,
+QLabel#securityReason {
+    color: {{fg_bad}};
+}
+
+QCheckBox#settingsSwitch {
+    color: {{fg_link}};
+}
+
+QLineEdit#settingsNick {
+    placeholder-text-color: {{fg_secondary}};
+}
+
+QFrame#settingsMark {
+    background: transparent;
+}
+
+QFrame#settingsMark[changed="true"] {
+    background-color: {{c_attention}};
+}
+
+QToolButton#settingsReset {
+    background: transparent;
+    border: none;
+    color: {{fg_link}};
+    font-weight: bold;
+}
+
+QWidget#settingsSaveBar {
+    background-color: {{bg_bar}};
+    border-top: 1px solid {{divider}};
+}
+
+QLabel#settingsCount {
+    background-color: {{bg_base}};
+    border-radius: 10px;
+    padding: 2px 10px;
+    color: {{fg_secondary}};
+}
+
+QLabel#settingsCount[changed="true"] {
+    color: {{c_attention}};
+}
+
+QPushButton#settingsSave:disabled {
+    background-color: {{bg_base}};
+}
+
+QWidget#messengerContacts,
+QListView#contactsList,
+QWidget#contactsEmpty {
+    background-color: {{bg_base}};
+}
+
+QListView#contactsList {
+    border: none;
+    outline: none;
+}
+
+QListView#contactsList::item {
+    border: none;
+}
+
+QListView#contactsList::item:hover {
+    background-color: {{bg_hover}};
+}
+
+QLabel#contactsEmptyTitle {
+    color: {{fg_primary}};
+    font-size: {{name_font_size}}pt;
+    font-weight: bold;
+}
+
+QLabel#contactsEmptyHint {
+    color: {{fg_secondary}};
+}
+
+QWidget#contactsListPane,
+QWidget#linkedDevicePart,
+QListView#linkedList {
+    background-color: {{bg_base}};
+}
+
+QWidget#linkedDevicePart {
+    border-top: 4px solid {{divider}};
+}
+
+QListView#linkedList {
+    border: none;
+    outline: none;
+}
+
+QListView#linkedList::item {
+    border: none;
+}
+
+QWidget#linkedHeader {
+    background-color: {{bg_bubble_in}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QWidget#linkedArrows,
+QLabel#linkedTitle {
+    background: transparent;
+    color: {{fg_primary}};
+    font-weight: 600;
+}
+
+QToolButton#linkedSync {
+    color: {{fg_link}};
+    background: transparent;
+    border: none;
+    font-weight: 500;
+    padding: 4px 6px;
+}
+
+QToolButton#linkedSync:hover {
+    background-color: {{bg_hover}};
+}
+
+QToolButton#linkedSync:disabled {
+    color: {{fg_dim}};
+}
+
+QToolButton#linkedSync::menu-button {
+    border: none;
+    background: transparent;
+    width: 14px;
+}
+
+QLabel#linkedFailure {
+    color: {{fg_bad}};
+}
+
+QLabel#linkedFailureHint,
+QLabel#linkedSynchronized,
+QLabel#contactsNoPaired {
+    color: {{fg_dim}};
+}
+
+QLabel#contactsNoPaired {
+    padding: 12px 16px;
+}
+
+QPushButton#linkedPairAll,
+QLabel#linkedNote {
+    color: {{fg_secondary}};
+}
+
+QWidget#invitationsPart,
+QWidget#invitationsRows,
+QFrame#invitationsOutcome {
+    background-color: {{bg_base}};
+}
+
+QWidget#invitationsPart {
+    border-top: 4px solid {{divider}};
+}
+
+QWidget#invitationsHeader {
+    background-color: {{bg_bubble_in}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QLabel#invitationsTitle {
+    background: transparent;
+    color: {{fg_primary}};
+    font-weight: 600;
+}
+
+QLabel#invitationsFailure,
+QLabel#invitationsOutcomeHead[outcome="failed"] {
+    color: {{fg_bad}};
+}
+
+QLabel#invitationsFailureHint,
+QLabel#invitationsOutcomeLine,
+QLabel#invitationLine {
+    color: {{fg_dim}};
+}
+
+QLabel#invitationsNote {
+    color: {{fg_secondary}};
+}
+
+QLabel#invitationsAccepting {
+    color: {{c_warn}};
+}
+
+QLabel#invitationsOutcomeHead[outcome="ok"] {
+    color: {{fg_ok}};
+}
+
+QLabel#invitationsOutcomeHead[outcome="slow"] {
+    color: {{fg_attention}};
+}
+
+QWidget#invitationRow {
+    border-bottom: 1px solid {{divider}};
+}
+
+QLabel#invitationName {
+    color: {{fg_primary}};
+    font-weight: 600;
+}
+
+QLabel#messengerStatusWords {
+    background: transparent;
+    color: {{fg_secondary}};
+}
+
+QLabel#addContactBanner {
+    background-color: {{c_warn_bg}};
+    color: {{fg_primary}};
+    padding: 10px 16px;
+}
+
+QWidget#linkHeader {
+    background-color: {{bg_bubble_in}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QTabWidget#messengerTabs QTabBar#linkForms {
+    background: transparent;
+}
+
+QTabWidget#messengerTabs QTabBar#linkForms::tab {
+    background: transparent;
+    color: {{fg_dim}};
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    margin: 6px 8px;
+    padding: 4px 14px;
+    font-weight: bold;
+}
+
+QTabWidget#messengerTabs QTabBar#linkForms::tab:selected {
+    color: {{fg_primary}};
+    border-bottom-color: {{fg_link}};
+}
+
+QTabWidget#messengerTabs QTabBar#linkForms::tab:hover:!selected {
+    background-color: {{bg_hover}};
+    border-radius: 12px;
+}
+
+QFrame#inviteCard {
+    background-color: {{bg_bar}};
+    border: 1px solid {{divider}};
+    border-radius: 8px;
+}
+
+QFrame#inviteCard QLabel,
+QFrame#inviteCard QWidget#inviteWordsRow {
+    background: transparent;
+}
+
+QFrame#inviteCard QLabel#invitePill {
+    background-color: {{bg_base}};
+    border-radius: 4px;
+    padding: 2px 8px;
+    color: {{fg_dim}};
+}
+
+QFrame#inviteCard QLabel#invitePill[pill="ready"] {
+    color: {{fg_ok}};
+}
+
+QFrame#inviteCard QLabel#invitePill[pill="slow"] {
+    color: {{fg_attention}};
+}
+
+QLabel#invitePublishing,
+QLabel#inviteHandle,
+QLabel#endedDetail,
+QLabel#endedAgo {
+    color: {{fg_dim}};
+}
+
+QLabel#inviteNote {
+    color: {{fg_secondary}};
+    font-size: {{small_font_size}}pt;
+}
+
+QLabel#inviteHandle {
+    font-size: {{small_font_size}}pt;
+}
+
+QLabel#inviteNote[slow="true"] {
+    color: {{fg_attention}};
+}
+
+QFrame#inviteCard QLabel#inviteWords {
+    background-color: {{bg_field}};
+    color: {{fg_heading}};
+    font-weight: bold;
+    padding: 8px 10px;
+}
+
+QLabel#endedName {
+    color: {{fg_primary}};
+}
+
+QLabel#endedGlyph[outcome="paired"] {
+    color: {{fg_ok}};
+}
+
+QLabel#endedGlyph[outcome="failed"] {
+    color: {{fg_bad}};
+}
+
+QLabel#endedGlyph[outcome="cancelled"] {
+    color: {{fg_dim}};
+}
+
+QToolButton#inviteCancel,
+QToolButton#inviteCopy,
+QToolButton#endedRemove,
+QToolButton#joinReadQr,
+QToolButton#linkReadQr {
+    background: transparent;
+    border: none;
+}
+
+QToolButton#inviteCancel:hover,
+QToolButton#inviteCopy:hover,
+QToolButton#endedRemove:hover,
+QToolButton#joinReadQr:hover,
+QToolButton#linkReadQr:hover {
+    background-color: {{bg_hover}};
+}
+
+QToolButton#joinReadQr::menu-indicator,
+QToolButton#linkReadQr::menu-indicator {
+    image: none;
+    width: 0;
+}
+
+QLabel#qrOverlayTitle {
+    color: {{fg_primary}};
+    font-weight: bold;
+}
+
+QLabel#qrOverlayWords {
+    color: {{fg_heading}};
+    font-weight: bold;
+}
+
+QLabel#joinWait {
+    color: {{fg_secondary}};
+}
+
+QLabel#joinError,
+QLabel#joinQrError {
+    color: {{fg_bad}};
+}
+
+QLabel#joinError[torSlow="true"] {
+    color: {{fg_attention}};
+}
+
+QPushButton#addContactAccept[dim="true"] {
+    color: {{fg_dim}};
+    border-color: {{divider}};
+}
+
+QLabel#linkReadout,
+QLabel#linkDeviceId {
+    color: {{fg_heading}};
+    font-weight: bold;
+}
+
+QLabel#linkReadout {
+    background-color: {{bg_field}};
+    padding: 8px 10px;
+}
+
+QLabel#linkReadout[held="true"] {
+    color: {{fg_dim}};
+    font-weight: normal;
+}
+
+QLabel#linkLogMark[mark="done"] {
+    color: {{fg_ok}};
+}
+
+QLabel#linkLogMark[mark="warning"] {
+    color: {{fg_attention}};
+}
+
+QLabel#linkLogMark[mark="failed"] {
+    color: {{fg_bad}};
+}
+
+QLabel#linkLogMark[mark="spin"] {
+    color: {{fg_link}};
+}
+
+QLabel#linkLogText {
+    color: {{fg_primary}};
+}
+
+QLabel#linkLogText[aside="true"],
+QLabel#linkCountdown,
+QLabel#linkGuard,
+QLabel#linkSalt {
+    color: {{fg_secondary}};
+}
+
+QLabel#linkLogText[torSlow="true"] {
+    color: {{fg_attention}};
+}
+
+QLabel#linkNote {
+    color: {{c_warn}};
+}
+
+QLabel#linkLinkedAt {
+    color: {{fg_dim}};
+}
+
+QLabel#linkQrError {
+    color: {{fg_bad}};
+}
+
+QLabel#linkBusy,
+QLabel#linkActionNote,
+QLabel#linkFormNote,
+QLabel#linkWaitingNote,
+QLabel#linkWaitingBusy,
+QLabel#linkDialogBody {
+    color: {{fg_primary}};
+}
+
+QLabel#linkWaitingText {
+    color: {{fg_secondary}};
+}
+
+QLabel#linkVerifyOutcome[outcome="spin"] {
+    color: {{fg_link}};
+}
+
+QLabel#linkVerifyOutcome[outcome="valid"] {
+    color: {{fg_ok}};
+    font-weight: bold;
+}
+
+QLabel#linkVerifyOutcome[outcome="wrong"] {
+    color: {{fg_bad}};
+    font-weight: bold;
+}
+
+QLabel#linkVerifyOutcome[outcome="silent"] {
+    color: {{fg_attention}};
+    font-weight: bold;
+}
+
+QLabel#linkVerifyOutcome[outcome="other"] {
+    color: {{fg_attention}};
+}
+
+QLabel#wipeDanger,
+QLabel#wipeNote {
+    color: {{fg_bad}};
+}
+
+QLabel#wipeItem {
+    color: {{fg_primary}};
+}
+
+QDialog#panicConsentDialog {
+    border: 3px solid {{fg_bad}};
+}
+
+QLabel#consentSign {
+    color: {{fg_bad}};
+    font-size: 72pt;
+}
+
+QLabel#consentTitle {
+    color: {{fg_bad}};
+    font-size: 15pt;
+    font-weight: bold;
+}
+
+QLabel#consentDanger,
+QLabel#consentNote {
+    color: {{fg_bad}};
+    font-weight: bold;
+}
+
+QLabel#destroyNotice {
+    background-color: {{bg_bubble_in}};
+    color: {{fg_bad}};
+    border: 1px solid {{fg_bad}};
+    border-radius: 8px;
+    padding: 18px;
+    font-weight: bold;
+}
+
+QCheckBox#linkRisks,
+QCheckBox#linkWaitingAck {
+    color: {{fg_link}};
+}
+
+QLabel#linkDanger {
+    color: {{fg_bad}};
+    font-weight: bold;
+}
+
+QWidget#contactHeader {
+    background-color: {{bg_bubble_in}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QToolButton#contactBack {
+    background: transparent;
+    border: none;
+    color: {{fg_link}};
+    font-size: {{glyph_font_size}}pt;
+    font-weight: bold;
+    padding: 0 10px 2px 10px;
+}
+
+QToolButton#contactBack:hover {
+    background-color: {{bg_hover}};
+    border-radius: 4px;
+}
+
+QLabel#contactTitle {
+    background: transparent;
+    color: {{fg_primary}};
+    font-size: {{name_font_size}}pt;
+    font-weight: 500;
+    padding: 10px 16px 10px 4px;
+}
+
+QScrollArea#contactScroll,
+QWidget#contactBody,
+QWidget#contactNickSection {
+    background-color: {{bg_base}};
+}
+
+QLabel#contactGroup {
+    color: {{fg_primary}};
+    font-weight: 600;
+}
+
+QLabel#contactNick {
+    color: {{fg_heading}};
+    font-weight: bold;
+}
+
+QLabel#contactHint {
+    color: {{fg_secondary}};
+    font-size: {{small_font_size}}pt;
+}
+
+QLabel#contactPeerId,
+QLabel#contactFingerprint[ready="true"] {
+    color: {{fg_secondary}};
+}
+
+QLabel#contactFingerprint {
+    color: {{fg_dim}};
+}
+
+QLabel#contactWarning {
+    color: {{fg_attention}};
+    font-weight: bold;
+}
+
+QFrame#contactDivider {
+    background-color: {{divider}};
+}
+
+QCheckBox#contactVerified,
+QCheckBox#contactRisks {
+    color: {{fg_link}};
+}
+
+QLineEdit#contactAlias {
+    placeholder-text-color: {{fg_secondary}};
+}
+
+QLabel#contactAliasReason,
+QLabel#contactVerifiedReason {
+    color: {{fg_bad}};
+}
+
+QLabel#contactDanger {
+    color: {{fg_bad}};
+    font-weight: bold;
+}
+

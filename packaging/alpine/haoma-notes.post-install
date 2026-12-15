@@ -1,0 +1,10 @@
+#!/bin/sh
+
+cat >&2 <<EOF
+*
+* Calls need PipeWire: apk add pipewire wireplumber
+* Message banners need: apk add libnotify glib
+*
+EOF
+
+exit 0

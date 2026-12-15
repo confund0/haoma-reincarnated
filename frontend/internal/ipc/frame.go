@@ -8,254 +8,359 @@ import (
 type FrameType string
 
 const (
-	FrameHello   FrameType = "hello"
-	FrameWelcome FrameType = "system.welcome"
-	FramePing    FrameType = "ping"
-	FramePong    FrameType = "pong"
-	FrameError   FrameType = "system.error"
+	FrameHello FrameType = "hello" //haoma:dir to-server
 
-	FrameStatusEvent FrameType = "status_event"
-	FrameInboxEntry  FrameType = "inbox_entry"
+	FrameWelcome FrameType = "system.welcome" //haoma:dir to-client
 
-	FrameInviteCreate   FrameType = "invite_create"
-	FrameInviteCreated  FrameType = "invite_created"
-	FrameInviteAccept   FrameType = "invite_accept"
-	FrameInviteAccepted FrameType = "invite_accepted"
+	FramePing FrameType = "ping" //haoma:dir both
 
-	FrameSendText FrameType = "send_text"
-	FrameTextSent FrameType = "text_sent"
+	FramePong FrameType = "pong" //haoma:dir both
 
-	FrameSendEdit FrameType = "send_edit"
-	FrameEditSent FrameType = "edit_sent"
+	FrameError FrameType = "system.error" //haoma:dir to-client
 
-	FrameSendDelete FrameType = "send_delete"
-	FrameDeleteSent FrameType = "delete_sent"
+	FrameStatusEvent FrameType = "status_event" //haoma:dir to-client
 
-	FrameSendReaction FrameType = "send_reaction"
-	FrameReactionSent FrameType = "reaction_sent"
+	FrameInboxEntry FrameType = "inbox_entry" //haoma:dir to-client
 
-	FrameReadSent FrameType = "msg.read-receipt-sent"
+	FrameInviteCreate FrameType = "invite_create" //haoma:dir to-server
 
-	FrameTimelineEvent FrameType = "msg.timeline-event"
+	FrameInviteCreated FrameType = "invite_created" //haoma:dir to-client
 
-	FrameDeliveryStatus FrameType = "delivery.state-changed"
+	FrameInviteAccept FrameType = "invite_accept" //haoma:dir to-server
 
-	FrameTorInfo         FrameType = "tor_info"
-	FrameTorInfoResponse FrameType = "tor_info_response"
+	FrameInviteAccepted FrameType = "invite_accepted" //haoma:dir to-client
 
-	FrameSystemInfo         FrameType = "system_info"
-	FrameSystemInfoResponse FrameType = "system_info_response"
+	FrameSendText FrameType = "send_text" //haoma:dir to-server
 
-	FrameListPeers    FrameType = "list_peers"
-	FramePeersListed  FrameType = "peers_listed"
-	FrameListTimeline FrameType = "list_timeline"
-	FrameTimelinePage FrameType = "timeline_page"
+	FrameTextSent FrameType = "text_sent" //haoma:dir to-client
 
-	FrameSetAlias     FrameType = "set_alias"
-	FrameAliasUpdated FrameType = "alias_updated"
+	FrameSendEdit FrameType = "send_edit" //haoma:dir to-server
 
-	FrameSetPeerVerified FrameType = "set_peer_verified"
-	FramePeerVerified    FrameType = "peer_verified"
+	FrameEditSent FrameType = "edit_sent" //haoma:dir to-client
 
-	FramePeerUpdated FrameType = "peer.updated"
-	FrameChatUpdated FrameType = "chat.updated"
+	FrameSendDelete FrameType = "send_delete" //haoma:dir to-server
 
-	FramePeerDeleted FrameType = "peer.deleted"
-	FrameChatCleared FrameType = "chat.cleared"
-	FrameChatDeleted FrameType = "chat.deleted"
+	FrameDeleteSent FrameType = "delete_sent" //haoma:dir to-client
 
-	FrameChatActivityChanged FrameType = "chat.activity-changed"
-	FrameChatUnreadChanged   FrameType = "chat.unread-changed"
+	FrameSendReaction FrameType = "send_reaction" //haoma:dir to-server
 
-	FrameEnsureChat  FrameType = "ensure_chat"
-	FrameChatEnsured FrameType = "chat_ensured"
+	FrameReactionSent FrameType = "reaction_sent" //haoma:dir to-client
 
-	FramePeerAction        FrameType = "peer_action"
-	FramePeerActionApplied FrameType = "peer_action_applied"
+	FrameReadSent FrameType = "msg.read-receipt-sent" //haoma:dir to-client
 
-	FrameInspectEvent   FrameType = "inspect_event"
-	FrameEventInspected FrameType = "event_inspected"
+	FrameTimelineEvent FrameType = "msg.timeline-event" //haoma:dir to-client
 
-	FrameGetPeerFingerprint FrameType = "get_peer_fingerprint"
-	FramePeerFingerprint    FrameType = "peer_fingerprint"
+	FrameDeliveryStatus FrameType = "delivery.state-changed" //haoma:dir to-client
 
-	FrameGetChatSettings FrameType = "get_chat_settings"
-	FrameChatSettings    FrameType = "chat.settings-changed"
-	FrameSetChatSettings FrameType = "set_chat_settings"
+	FrameTorInfo FrameType = "tor_info" //haoma:dir to-server
 
-	FrameMarkRead   FrameType = "mark_read"
-	FrameMarkedRead FrameType = "marked_read"
+	FrameTorInfoResponse FrameType = "tor_info_response" //haoma:dir to-client
 
-	FrameClientFocus FrameType = "client_focus"
+	FrameSystemInfo FrameType = "system_info" //haoma:dir to-server
 
-	FrameTimelineEventDeleted FrameType = "msg.deleted"
+	FrameSystemInfoResponse FrameType = "system_info_response" //haoma:dir to-client
 
-	FrameListChats         FrameType = "list_chats"
-	FrameChatsListed       FrameType = "chats_listed"
-	FrameChatAction        FrameType = "chat_action"
-	FrameChatActionApplied FrameType = "chat_action_applied"
+	FrameListPeers FrameType = "list_peers" //haoma:dir to-server
 
-	FrameBackendStatus FrameType = "backend_status"
+	FramePeersListed FrameType = "peers_listed" //haoma:dir to-client
 
-	FrameInviteDHT    FrameType = "invite_dht"
-	FrameInvitedDHT   FrameType = "invited_dht"
-	FrameAcceptDHT    FrameType = "accept_dht"
-	FrameAcceptedDHT  FrameType = "pair.dht-accepted"
-	FrameCancelDHT    FrameType = "cancel_dht"
-	FrameCancelledDHT FrameType = "cancelled_dht"
+	FrameListTimeline FrameType = "list_timeline" //haoma:dir to-server
 
-	FramePairOnionInvite    FrameType = "pair_onion_invite"
-	FramePairOnionStarted   FrameType = "pair_onion_started"
-	FramePairOnionProbe     FrameType = "pair.onion-probe"
-	FramePairOnionCompleted FrameType = "pair.onion-completed"
-	FramePairOnionFailed    FrameType = "pair.onion-failed"
-	FramePairOnionAccept    FrameType = "pair_onion_accept"
-	FramePairOnionAccepted  FrameType = "pair_onion_accepted"
-	FramePairOnionCancel    FrameType = "pair_onion_cancel"
-	FramePairOnionCancelled FrameType = "pair_onion_cancelled"
+	FrameTimelinePage FrameType = "timeline_page" //haoma:dir to-client
 
-	FrameDeviceLinkOffer     FrameType = "devicelink_offer"
-	FrameDeviceLinkStarted   FrameType = "devicelink_started"
-	FrameDeviceLinkProbe     FrameType = "devicelink.probe"
-	FrameDeviceLinkAccept    FrameType = "devicelink_accept"
-	FrameDeviceLinkAccepted  FrameType = "devicelink_accepted"
-	FrameDeviceLinkCompleted FrameType = "devicelink.completed"
-	FrameDeviceLinkFailed    FrameType = "devicelink.failed"
-	FrameDeviceLinkCancel    FrameType = "devicelink_cancel"
-	FrameDeviceLinkCancelled FrameType = "devicelink_cancelled"
-	FrameDeviceLinksList     FrameType = "devicelinks_list"
-	FrameDeviceLinksListed   FrameType = "devicelinks_listed"
+	FrameSetAlias FrameType = "set_alias" //haoma:dir to-server
 
-	FrameGetDestroyPIN    FrameType = "get_destroy_pin"
-	FrameDestroyPINListed FrameType = "destroy_pin_listed"
-	FrameSetDestroyPIN    FrameType = "set_destroy_pin"
-	FrameDestroyPINSet    FrameType = "destroy_pin_set"
+	FrameAliasUpdated FrameType = "alias_updated" //haoma:dir to-client
 
-	FrameVerifyDestroyPIN   FrameType = "verify_destroy_pin"
-	FrameDestroyPINVerified FrameType = "destroy_pin_verified"
+	FrameSetPeerVerified FrameType = "set_peer_verified" //haoma:dir to-server
 
-	FrameUnlinkDevice   FrameType = "unlink_device"
-	FrameDeviceUnlinked FrameType = "device_unlinked"
+	FramePeerVerified FrameType = "peer_verified" //haoma:dir to-client
 
-	FrameWipeDevice   FrameType = "wipe_device"
-	FrameDeviceWiping FrameType = "device_wiping"
+	FramePeerUpdated FrameType = "peer.updated" //haoma:dir to-client
 
-	FrameStopDestroyWaiting    FrameType = "stop_destroy_waiting"
-	FrameDestroyWaitingStopped FrameType = "destroy_waiting_stopped"
+	FrameChatUpdated FrameType = "chat.updated" //haoma:dir to-client
 
-	FrameDeviceSync     FrameType = "devicesync"
-	FrameDeviceSyncSent FrameType = "devicesync_sent"
+	FramePeerDeleted FrameType = "peer.deleted" //haoma:dir to-client
 
-	FrameDeviceSyncFinished FrameType = "devicesync.finished"
+	FrameChatCleared FrameType = "chat.cleared" //haoma:dir to-client
 
-	FrameInvitationOffer   FrameType = "invitation_offer"
-	FrameInvitationOffered FrameType = "invitation_offered"
+	FrameChatDeleted FrameType = "chat.deleted" //haoma:dir to-client
 
-	FrameInvitationAccept   FrameType = "invitation_accept"
-	FrameInvitationAccepted FrameType = "invitation_accepted"
+	FrameChatActivityChanged FrameType = "chat.activity-changed" //haoma:dir to-client
 
-	FrameInvitationsList   FrameType = "invitations_list"
-	FrameInvitationsListed FrameType = "invitations_listed"
+	FrameChatUnreadChanged FrameType = "chat.unread-changed" //haoma:dir to-client
 
-	FrameListInheritedContacts   FrameType = "list_inherited_contacts"
-	FrameInheritedContactsListed FrameType = "inherited_contacts_listed"
+	FrameEnsureChat FrameType = "ensure_chat" //haoma:dir to-server
 
-	FrameInheritedContactsChanged FrameType = "inherited_contacts.changed"
+	FrameChatEnsured FrameType = "chat_ensured" //haoma:dir to-client
 
-	FrameSetPresenceOverride FrameType = "set_presence_override"
-	FramePushPresence        FrameType = "push_presence"
-	FramePresenceChanged     FrameType = "presence_changed"
+	FramePeerAction FrameType = "peer_action" //haoma:dir to-server
 
-	FrameChatPresenceChanged FrameType = "chat_presence_changed"
+	FramePeerActionApplied FrameType = "peer_action_applied" //haoma:dir to-client
 
-	FramePeerLastSeenChanged FrameType = "peer.last-seen-changed"
+	FrameInspectEvent FrameType = "inspect_event" //haoma:dir to-server
 
-	FrameSetNick FrameType = "set_nick"
-	FrameNick    FrameType = "system.self-nick-changed"
+	FrameEventInspected FrameType = "event_inspected" //haoma:dir to-client
 
-	FrameSetChatFontScale FrameType = "set_chat_font_scale"
-	FrameChatFontScale    FrameType = "system.chat-font-scale-changed"
+	FrameGetPeerFingerprint FrameType = "get_peer_fingerprint" //haoma:dir to-server
 
-	FrameSetChatDefaults     FrameType = "set_chat_defaults"
-	FrameChatDefaultsChanged FrameType = "system.chat-defaults-changed"
+	FramePeerFingerprint FrameType = "peer_fingerprint" //haoma:dir to-client
 
-	FramePeerPaired FrameType = "pair.completed"
+	FrameGetChatSettings FrameType = "get_chat_settings" //haoma:dir to-server
 
-	FrameSubscribe  FrameType = "subscribe"
-	FrameSubscribed FrameType = "subscribed"
+	FrameChatSettings FrameType = "chat.settings-changed" //haoma:dir to-client
 
-	FrameSetTorPassword      FrameType = "set_tor_password"
-	FrameTorPasswordAccepted FrameType = "tor_password_accepted"
+	FrameSetChatSettings FrameType = "set_chat_settings" //haoma:dir to-server
 
-	FrameGetSettings     FrameType = "get_settings"
-	FrameSettingsListed  FrameType = "settings_listed"
-	FrameSyncSettings    FrameType = "sync_settings"
-	FrameSettingsChanged FrameType = "system.settings-changed"
+	FrameMarkRead FrameType = "mark_read" //haoma:dir to-server
 
-	FrameClientLockState     FrameType = "client_lock_state"
-	FrameNotificationEmitted FrameType = "system.notification-emitted"
+	FrameMarkedRead FrameType = "marked_read" //haoma:dir to-client
 
-	FrameDestroyAttemptsSeen FrameType = "destroy_attempts_seen"
+	FrameClientFocus FrameType = "client_focus" //haoma:dir to-server
 
-	FrameDestroyDevice FrameType = "destroy_device"
+	FrameTimelineEventDeleted FrameType = "msg.deleted" //haoma:dir to-client
 
-	FrameFileProgress FrameType = "msg.file-progress"
+	FrameListChats FrameType = "list_chats" //haoma:dir to-server
 
-	FrameSendFile FrameType = "send_file"
-	FrameFileSent FrameType = "file_sent"
+	FrameChatsListed FrameType = "chats_listed" //haoma:dir to-client
 
-	FrameListFiles FrameType = "list_files"
-	FrameFilesList FrameType = "files_list"
+	FrameChatAction        FrameType = "chat_action"         //haoma:dir to-server
+	FrameChatActionApplied FrameType = "chat_action_applied" //haoma:dir to-client
 
-	FrameSaveFile  FrameType = "save_file"
-	FrameFileSaved FrameType = "file_saved"
+	FrameBackendStatus FrameType = "backend_status" //haoma:dir to-client
 
-	FrameOpenFile      FrameType = "open_file"
-	FrameFileOpenReady FrameType = "file_open_ready"
+	FrameInviteDHT FrameType = "invite_dht" //haoma:dir to-server
 
-	FrameImageStream      FrameType = "image_stream"
-	FrameImageStreamReady FrameType = "image_stream_ready"
+	FrameInvitedDHT FrameType = "invited_dht" //haoma:dir to-client
 
-	FrameWipeOpenTransient  FrameType = "wipe_open_transient"
-	FrameOpenTransientWiped FrameType = "open_transient_wiped"
+	FrameAcceptDHT FrameType = "accept_dht" //haoma:dir to-server
 
-	FrameRetryFiles         FrameType = "retry_files"
-	FrameRetryFilesResponse FrameType = "retry_files_result"
+	FrameAcceptedDHT FrameType = "pair.dht-accepted" //haoma:dir to-client
 
-	FrameStartCall        FrameType = "start_call"
-	FrameCallStarted      FrameType = "call_started"
-	FrameRespondCall      FrameType = "respond_call"
-	FrameCallResponded    FrameType = "call_responded"
-	FrameCallStateChanged FrameType = "call.state-changed"
+	FrameCancelDHT FrameType = "cancel_dht" //haoma:dir to-server
 
-	FrameCallStreamEvent        FrameType = "call.stream-event"
-	FrameCallStreamRawTransport FrameType = "call.stream-raw-transport"
-	FrameCallClockSample        FrameType = "call.clock-sample"
-	FrameCallControl            FrameType = "call_control"
-	FrameCallControlled         FrameType = "call_controlled"
+	FrameCancelledDHT FrameType = "cancelled_dht" //haoma:dir to-client
 
-	FrameNewCircuitForPeer FrameType = "new_circuit_for_peer"
-	FrameNewCircuitClosed  FrameType = "new_circuit_closed"
+	FramePairOnionInvite FrameType = "pair_onion_invite" //haoma:dir to-server
 
-	FramePeerSelfProbe         FrameType = "peer_self_probe"
-	FramePeerSelfProbed        FrameType = "peer_self_probed"
-	FramePeerSelfReachChanged  FrameType = "peer.self-reach-changed"
-	FrameExternalProbeBurst    FrameType = "external_probe_burst"
-	FrameExternalProbeAccepted FrameType = "external_probe_accepted"
-	FrameExternalReachChanged  FrameType = "health.external-reach-changed"
+	FramePairOnionStarted FrameType = "pair_onion_started" //haoma:dir to-client
 
-	FrameNetworkChanged       FrameType = "network_changed"
-	FrameNetworkChangeHandled FrameType = "network_change_handled"
+	FramePairOnionProbe FrameType = "pair.onion-probe" //haoma:dir to-client
 
-	FrameRotateBegin       FrameType = "rotate_begin"
-	FrameRotateBegun       FrameType = "rotate_begun"
-	FrameRotateUserAccept  FrameType = "rotate_user_accept"
-	FrameRotateUserDecline FrameType = "rotate_user_decline"
-	FrameRotateRequested   FrameType = "rotate.requested"
-	FrameRotateLifecycle   FrameType = "rotate.lifecycle"
+	FramePairOnionCompleted FrameType = "pair.onion-completed" //haoma:dir to-client
 
-	FrameChatSearch   FrameType = "chat_search"
-	FrameChatSearched FrameType = "chat_searched"
+	FramePairOnionFailed FrameType = "pair.onion-failed" //haoma:dir to-client
+
+	FramePairOnionAccept FrameType = "pair_onion_accept" //haoma:dir to-server
+
+	FramePairOnionAccepted FrameType = "pair_onion_accepted" //haoma:dir to-client
+
+	FramePairOnionCancel FrameType = "pair_onion_cancel" //haoma:dir to-server
+
+	FramePairOnionCancelled FrameType = "pair_onion_cancelled" //haoma:dir to-client
+
+	FrameDeviceLinkOffer FrameType = "devicelink_offer" //haoma:dir to-server
+
+	FrameDeviceLinkStarted FrameType = "devicelink_started" //haoma:dir to-client
+
+	FrameDeviceLinkProbe FrameType = "devicelink.probe" //haoma:dir to-client
+
+	FrameDeviceLinkAccept FrameType = "devicelink_accept" //haoma:dir to-server
+
+	FrameDeviceLinkAccepted FrameType = "devicelink_accepted" //haoma:dir to-client
+
+	FrameDeviceLinkCompleted FrameType = "devicelink.completed" //haoma:dir to-client
+
+	FrameDeviceLinkFailed FrameType = "devicelink.failed" //haoma:dir to-client
+
+	FrameDeviceLinkCancel FrameType = "devicelink_cancel" //haoma:dir to-server
+
+	FrameDeviceLinkCancelled FrameType = "devicelink_cancelled" //haoma:dir to-client
+
+	FrameDeviceLinksList FrameType = "devicelinks_list" //haoma:dir to-server
+
+	FrameDeviceLinksListed FrameType = "devicelinks_listed" //haoma:dir to-client
+
+	FrameGetDestroyPIN FrameType = "get_destroy_pin" //haoma:dir to-server
+
+	FrameDestroyPINListed FrameType = "destroy_pin_listed" //haoma:dir to-client
+
+	FrameSetDestroyPIN FrameType = "set_destroy_pin" //haoma:dir to-server
+
+	FrameDestroyPINSet FrameType = "destroy_pin_set" //haoma:dir to-client
+
+	FrameVerifyDestroyPIN FrameType = "verify_destroy_pin" //haoma:dir to-server
+
+	FrameDestroyPINVerified FrameType = "destroy_pin_verified" //haoma:dir to-client
+
+	FrameUnlinkDevice FrameType = "unlink_device" //haoma:dir to-server
+
+	FrameDeviceUnlinked FrameType = "device_unlinked" //haoma:dir to-client
+
+	FrameWipeDevice FrameType = "wipe_device" //haoma:dir to-server
+
+	FrameDeviceWiping FrameType = "device_wiping" //haoma:dir to-client
+
+	FrameStopDestroyWaiting    FrameType = "stop_destroy_waiting"    //haoma:dir to-server
+	FrameDestroyWaitingStopped FrameType = "destroy_waiting_stopped" //haoma:dir to-client
+
+	FrameDeviceSync FrameType = "devicesync" //haoma:dir to-server
+
+	FrameDeviceSyncSent FrameType = "devicesync_sent" //haoma:dir to-client
+
+	FrameDeviceSyncFinished FrameType = "devicesync.finished" //haoma:dir to-client
+
+	FrameInvitationOffer FrameType = "invitation_offer" //haoma:dir to-server
+
+	FrameInvitationOffered FrameType = "invitation_offered" //haoma:dir to-client
+
+	FrameInvitationAccept FrameType = "invitation_accept" //haoma:dir to-server
+
+	FrameInvitationAccepted FrameType = "invitation_accepted" //haoma:dir to-client
+
+	FrameInvitationsList FrameType = "invitations_list" //haoma:dir to-server
+
+	FrameInvitationsListed FrameType = "invitations_listed" //haoma:dir to-client
+
+	FrameListInheritedContacts FrameType = "list_inherited_contacts" //haoma:dir to-server
+
+	FrameInheritedContactsListed FrameType = "inherited_contacts_listed" //haoma:dir to-client
+
+	FrameInheritedContactsChanged FrameType = "inherited_contacts.changed" //haoma:dir to-client
+
+	FrameSetPresenceOverride FrameType = "set_presence_override" //haoma:dir to-server
+
+	FramePushPresence FrameType = "push_presence" //haoma:dir to-server
+
+	FramePresenceChanged FrameType = "presence_changed" //haoma:dir to-client
+
+	FrameChatPresenceChanged FrameType = "chat_presence_changed" //haoma:dir to-client
+
+	FramePeerLastSeenChanged FrameType = "peer.last-seen-changed" //haoma:dir to-client
+
+	FrameSetNick FrameType = "set_nick" //haoma:dir to-server
+
+	FrameNick FrameType = "system.self-nick-changed" //haoma:dir to-client
+
+	FrameSetChatFontScale FrameType = "set_chat_font_scale" //haoma:dir to-server
+
+	FrameChatFontScale FrameType = "system.chat-font-scale-changed" //haoma:dir to-client
+
+	FrameSetChatDefaults FrameType = "set_chat_defaults" //haoma:dir to-server
+
+	FrameChatDefaultsChanged FrameType = "system.chat-defaults-changed" //haoma:dir to-client
+
+	FramePeerPaired FrameType = "pair.completed" //haoma:dir to-client
+
+	FrameSubscribe FrameType = "subscribe" //haoma:dir to-server
+
+	FrameSubscribed FrameType = "subscribed" //haoma:dir to-client
+
+	FrameSetTorPassword FrameType = "set_tor_password" //haoma:dir to-server
+
+	FrameTorPasswordAccepted FrameType = "tor_password_accepted" //haoma:dir to-client
+
+	FrameGetSettings FrameType = "get_settings" //haoma:dir to-server
+
+	FrameSettingsListed FrameType = "settings_listed" //haoma:dir to-client
+
+	FrameSyncSettings FrameType = "sync_settings" //haoma:dir to-server
+
+	FrameSettingsChanged FrameType = "system.settings-changed" //haoma:dir to-client
+
+	FrameClientLockState FrameType = "client_lock_state" //haoma:dir to-server
+
+	FrameNotificationEmitted FrameType = "system.notification-emitted" //haoma:dir to-client
+
+	FrameDestroyAttemptsSeen FrameType = "destroy_attempts_seen" //haoma:dir to-client
+
+	FrameDestroyDevice FrameType = "destroy_device" //haoma:dir to-client
+
+	FrameFileProgress FrameType = "msg.file-progress" //haoma:dir to-client
+
+	FrameSendFile FrameType = "send_file" //haoma:dir to-server
+
+	FrameFileSent FrameType = "file_sent" //haoma:dir to-client
+
+	FrameListFiles FrameType = "list_files" //haoma:dir to-server
+
+	FrameFilesList FrameType = "files_list" //haoma:dir to-client
+
+	FrameSaveFile FrameType = "save_file" //haoma:dir to-server
+
+	FrameFileSaved FrameType = "file_saved" //haoma:dir to-client
+
+	FrameOpenFile FrameType = "open_file" //haoma:dir to-server
+
+	FrameFileOpenReady FrameType = "file_open_ready" //haoma:dir to-client
+
+	FrameImageStream FrameType = "image_stream" //haoma:dir to-server
+
+	FrameImageStreamReady FrameType = "image_stream_ready" //haoma:dir to-client
+
+	FrameWipeOpenTransient FrameType = "wipe_open_transient" //haoma:dir to-server
+
+	FrameOpenTransientWiped FrameType = "open_transient_wiped" //haoma:dir to-client
+
+	FrameRetryFiles FrameType = "retry_files" //haoma:dir to-server
+
+	FrameRetryFilesResponse FrameType = "retry_files_result" //haoma:dir to-client
+
+	FrameStartCall FrameType = "start_call" //haoma:dir to-server
+
+	FrameCallStarted FrameType = "call_started" //haoma:dir to-client
+
+	FrameRespondCall FrameType = "respond_call" //haoma:dir to-server
+
+	FrameCallResponded FrameType = "call_responded" //haoma:dir to-client
+
+	FrameCallStateChanged FrameType = "call.state-changed" //haoma:dir to-client
+
+	FrameCallStreamEvent FrameType = "call.stream-event" //haoma:dir to-client
+
+	FrameCallStreamRawTransport FrameType = "call.stream-raw-transport" //haoma:dir to-client
+
+	FrameCallClockSample FrameType = "call.clock-sample" //haoma:dir to-client
+
+	FrameCallControl FrameType = "call_control" //haoma:dir to-server
+
+	FrameCallControlled FrameType = "call_controlled" //haoma:dir to-client
+
+	FrameNewCircuitForPeer FrameType = "new_circuit_for_peer" //haoma:dir to-server
+
+	FrameNewCircuitClosed FrameType = "new_circuit_closed" //haoma:dir to-client
+
+	FramePeerSelfProbe FrameType = "peer_self_probe" //haoma:dir to-server
+
+	FramePeerSelfProbed FrameType = "peer_self_probed" //haoma:dir to-client
+
+	FramePeerSelfReachChanged FrameType = "peer.self-reach-changed" //haoma:dir to-client
+
+	FrameExternalProbeBurst FrameType = "external_probe_burst" //haoma:dir to-server
+
+	FrameExternalProbeAccepted FrameType = "external_probe_accepted" //haoma:dir to-client
+
+	FrameExternalReachChanged FrameType = "health.external-reach-changed" //haoma:dir to-client
+
+	FrameNetworkChanged FrameType = "network_changed" //haoma:dir to-server
+
+	FrameNetworkChangeHandled FrameType = "network_change_handled" //haoma:dir to-client
+
+	FrameRotateBegin FrameType = "rotate_begin" //haoma:dir to-server
+
+	FrameRotateBegun FrameType = "rotate_begun" //haoma:dir to-client
+
+	FrameRotateUserAccept FrameType = "rotate_user_accept" //haoma:dir to-server
+
+	FrameRotateUserDecline FrameType = "rotate_user_decline" //haoma:dir to-server
+
+	FrameRotateRequested FrameType = "rotate.requested" //haoma:dir to-client
+
+	FrameRotateLifecycle FrameType = "rotate.lifecycle" //haoma:dir to-client
+
+	FrameChatSearch FrameType = "chat_search" //haoma:dir to-server
+
+	FrameChatSearched FrameType = "chat_searched" //haoma:dir to-client
 )
 
 type Frame struct {

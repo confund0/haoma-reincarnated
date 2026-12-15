@@ -1,0 +1,285 @@
+# Many notes open at once in the cover's notes. A click opens a note,
+# or only makes it active when it is open already; the last click is
+# active whatever comes back. A tab closed before its reply makes the
+# reply stale: it opens nothing and its text goes nowhere. A new note
+# takes its key from the key rule, with the next digits when the store
+# holds the id already. The open notes follow every key change the
+# store learns, a move found by a scan too, and close when the store no
+# longer holds their note. No keeper line: the cover's notes work
+# before the keeper runs.
+
+system notes_start
+expect sent disk scan as $scan1
+
+# Two notes and a folder at the top level, a folder that holds the id
+# the key rule makes first, and a note in the trash.
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"}],"garbage":{}}
+expect notes=2 trash=1 open=none active=none loading=none texts=0 tree-rev=1 pending=0
+
+# --- a note in the trash does not open ----------------------------------
+
+person edit_note {"key":"trash/20261011-120000-9e01.md"}
+expect nothing-sent
+expect open=none active=none loading=none
+
+# --- Ctrl+N, then a click on another note before either reply -----------
+
+# No folder: the new note goes to the top level. The id with the first
+# digits is a folder's already, so the note takes the next digits.
+person new_note
+expect sent disk create_note as $new1
+expect sent disk open_note as $newopen1
+expect open=notes/20261014-120000-0002.md active=notes/20261014-120000-0002.md loading=notes/20261014-120000-0002.md pending=2
+
+# The click on another note before the replies: both are open, the
+# click is active.
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk open_note as $openA
+expect open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0002.md active=notes/20261012-221430-a3f9.md loading=notes/20261012-221430-a3f9.md,notes/20261014-120000-0002.md pending=3
+
+# A click on the new note's tab before its create's reply, then on the
+# other tab again: each only makes the note active.
+person edit_note {"key":"notes/20261014-120000-0002.md"}
+expect nothing-sent
+expect active=notes/20261014-120000-0002.md pending=3
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+expect active=notes/20261012-221430-a3f9.md pending=3
+
+# The replies come in the order sent. The click stays active; the new
+# note waits in its tab. Its text goes to the screen all the same.
+disk {"id":"$new1","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"}]}
+expect notes=3 tree-rev=2 active=notes/20261012-221430-a3f9.md
+disk {"id":"$newopen1","ok":true,"key":"notes/20261014-120000-0002.md","read_only":false,"hash":"h1","text":"# Untitled\n"}
+expect active=notes/20261012-221430-a3f9.md loading=notes/20261012-221430-a3f9.md texts=1
+disk {"id":"$openA","ok":true,"key":"notes/20261012-221430-a3f9.md","read_only":false,"hash":"h2","text":"# A\n"}
+expect open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0002.md active=notes/20261012-221430-a3f9.md loading=none texts=2 tree-rev=2 pending=0
+
+# --- a click on a note that is loading, and on an open tab --------------
+
+# Each only makes the note active: no second open goes out.
+person edit_note {"key":"notes/20261013-080102-0c4e.md"}
+expect sent disk open_note as $openB
+person edit_note {"key":"notes/20261014-120000-0002.md"}
+expect nothing-sent
+expect active=notes/20261014-120000-0002.md loading=notes/20261013-080102-0c4e.md
+person edit_note {"key":"notes/20261013-080102-0c4e.md"}
+expect nothing-sent
+expect active=notes/20261013-080102-0c4e.md pending=1
+disk {"id":"$openB","ok":true,"key":"notes/20261013-080102-0c4e.md","read_only":false,"hash":"h3","text":"# B\n"}
+expect open=notes/20261012-221430-a3f9.md,notes/20261013-080102-0c4e.md,notes/20261014-120000-0002.md active=notes/20261013-080102-0c4e.md loading=none texts=3 tree-rev=2 pending=0
+
+# --- closing tabs -------------------------------------------------------
+
+# A tab that is not active: the active note stays.
+person close_note {"key":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+expect open=notes/20261013-080102-0c4e.md,notes/20261014-120000-0002.md active=notes/20261013-080102-0c4e.md
+
+# The active tab, the last in key order: the one before it is active.
+person edit_note {"key":"notes/20261014-120000-0002.md"}
+expect nothing-sent
+person close_note {"key":"notes/20261014-120000-0002.md"}
+expect nothing-sent
+expect open=notes/20261013-080102-0c4e.md active=notes/20261013-080102-0c4e.md
+
+# The last tab, then a note that is not open: no note is active, and
+# the count of changes of the tree stays.
+person close_note {"key":"notes/20261013-080102-0c4e.md"}
+expect nothing-sent
+person close_note {"key":"notes/20261013-080102-0c4e.md"}
+expect nothing-sent
+expect open=none active=none loading=none tree-rev=2
+
+# --- a tab closed before its reply --------------------------------------
+
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk open_note as $openA2
+person close_note {"key":"notes/20261012-221430-a3f9.md"}
+expect nothing-sent
+expect stale $openA2
+expect open=none active=none loading=none
+
+# The stale reply opens nothing, and its text goes nowhere.
+disk {"id":"$openA2","ok":true,"key":"notes/20261012-221430-a3f9.md","read_only":false,"hash":"h2","text":"# A\n"}
+expect open=none active=none loading=none texts=3 pending=0
+
+# --- a taken key --------------------------------------------------------
+
+# The key the rule makes was made on disk by hand since the last scan.
+# The create is refused and the new note closes at once. The open after
+# it is stale: its refusal keeps the create's code.
+person new_note {"folder":"notes/20261012-221501-b7c1"}
+expect sent disk create_note as $new3
+expect sent disk open_note as $newopen3
+expect open=notes/20261012-221501-b7c1/20261014-120000-0003.md active=notes/20261012-221501-b7c1/20261014-120000-0003.md loading=notes/20261012-221501-b7c1/20261014-120000-0003.md
+disk {"id":"$new3","ok":false,"error":"taken"}
+expect disk-error=taken open=none active=none loading=none tree-rev=2
+expect stale $newopen3
+disk {"id":"$newopen3","ok":false,"error":"not_found"}
+expect open=none active=none loading=none disk-error=taken texts=3 tree-rev=2 pending=0
+
+# The window sends new_note again once: the next digits.
+person new_note {"folder":"notes/20261012-221501-b7c1"}
+expect sent disk create_note as $new4
+expect sent disk open_note as $newopen4
+expect open=notes/20261012-221501-b7c1/20261014-120000-0004.md active=notes/20261012-221501-b7c1/20261014-120000-0004.md
+disk {"id":"$new4","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"}]}
+expect notes=4 disk-error=none tree-rev=3
+disk {"id":"$newopen4","ok":true,"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","read_only":false,"hash":"h4","text":"# Untitled\n"}
+expect open=notes/20261012-221501-b7c1/20261014-120000-0004.md active=notes/20261012-221501-b7c1/20261014-120000-0004.md loading=none texts=4 pending=0
+
+# --- a move found by a scan ---------------------------------------------
+
+# The open note was moved by hand to the top level: its id is gone from
+# its key and in exactly one new key. The store lists the move, and the
+# open note and the active key follow it.
+system notes_scan_timer
+expect sent disk scan as $scan2
+disk {"id":"$scan2","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261014-120000-0004.md","parent":"notes","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"}],"garbage":{}}
+expect open=notes/20261014-120000-0004.md active=notes/20261014-120000-0004.md notes=4 gone=0 tree-rev=4
+
+# Copied by hand to two places, and then deleted by hand at its key: the
+# id is in two new keys, so no move is known. The note is gone and its
+# tab stays open.
+system notes_scan_timer
+expect sent disk scan as $scan3
+disk {"id":"$scan3","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261013-080102-0c4e.md","parent":"notes","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}],"garbage":{}}
+expect open=notes/20261014-120000-0004.md active=notes/20261014-120000-0004.md notes=4 trash=2 gone=1 tree-rev=5
+
+# The gone note removed from the list: its tab closes.
+person remove_gone {"key":"notes/20261014-120000-0004.md"}
+expect nothing-sent
+expect open=none active=none gone=0 tree-rev=6
+
+# --- an open note deleted forever ---------------------------------------
+
+# An open note goes to the trash: a note in the trash is not open, so
+# its tab closes and the other open note is active. Deleted forever, it
+# changes the open notes no more.
+person edit_note {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk open_note as $openA3
+disk {"id":"$openA3","ok":true,"key":"notes/20261012-221430-a3f9.md","read_only":false,"hash":"h2","text":"# A\n"}
+person edit_note {"key":"notes/20261013-080102-0c4e.md"}
+expect sent disk open_note as $openB2
+disk {"id":"$openB2","ok":true,"key":"notes/20261013-080102-0c4e.md","read_only":false,"hash":"h3","text":"# B\n"}
+expect open=notes/20261012-221430-a3f9.md,notes/20261013-080102-0c4e.md active=notes/20261013-080102-0c4e.md texts=6 tree-rev=6 pending=0
+person trash {"key":"notes/20261013-080102-0c4e.md"}
+expect sent disk trash as $trashB
+disk {"id":"$trashB","ok":true,"key":"trash/20261013-080102-0c4e.md","moved":[{"from":"notes/20261013-080102-0c4e.md","to":"trash/20261013-080102-0c4e.md"}],"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"},{"key":"trash/20261013-080102-0c4e.md","parent":"trash","kind":"note","id":"20261013-080102-0c4e","dir":true,"trashed":"20261014-110000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}]}
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md trash=3 tree-rev=7
+person delete_forever {"key":"trash/20261013-080102-0c4e.md"}
+expect sent disk delete_forever as $deleteB
+disk {"id":"$deleteB","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}]}
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md trash=2 gone=0 tree-rev=8 pending=0
+
+# --- a click on a note that a move is moving ----------------------------
+
+# The move goes out first, then the click. The move's reply moves the
+# loading note. The disk side runs the open after the move, so it finds
+# nothing at the old key: the open goes out again for the new key, the
+# note stays loading, and no code is kept.
+person move {"key":"notes/20261014-120000-0002.md","to":"notes/20261012-221501-b7c1"}
+expect sent disk move as $moveN2
+person edit_note {"key":"notes/20261014-120000-0002.md"}
+expect sent disk open_note as $openN2
+expect open=notes/20261012-221430-a3f9.md,notes/20261014-120000-0002.md active=notes/20261014-120000-0002.md loading=notes/20261014-120000-0002.md
+disk {"id":"$moveN2","ok":true,"key":"notes/20261012-221501-b7c1/20261014-120000-0002.md","moved":[{"from":"notes/20261014-120000-0002.md","to":"notes/20261012-221501-b7c1/20261014-120000-0002.md"}],"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0002.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}]}
+expect open=notes/20261012-221430-a3f9.md,notes/20261012-221501-b7c1/20261014-120000-0002.md active=notes/20261012-221501-b7c1/20261014-120000-0002.md loading=notes/20261012-221501-b7c1/20261014-120000-0002.md tree-rev=9
+disk {"id":"$openN2","ok":false,"error":"not_found"}
+expect sent disk open_note as $openN2b
+expect open=notes/20261012-221430-a3f9.md,notes/20261012-221501-b7c1/20261014-120000-0002.md active=notes/20261012-221501-b7c1/20261014-120000-0002.md loading=notes/20261012-221501-b7c1/20261014-120000-0002.md disk-error=none texts=6 pending=1
+disk {"id":"$openN2b","ok":true,"key":"notes/20261012-221501-b7c1/20261014-120000-0002.md","read_only":false,"hash":"h5","text":"# Untitled\n"}
+expect open=notes/20261012-221430-a3f9.md,notes/20261012-221501-b7c1/20261014-120000-0002.md loading=none texts=7 tree-rev=9 pending=0
+
+# The same, and the tab is closed before the open sent again comes
+# back: that one is stale, and its text goes nowhere.
+person close_note {"key":"notes/20261012-221501-b7c1/20261014-120000-0002.md"}
+person move {"key":"notes/20261012-221501-b7c1/20261014-120000-0002.md","to":"notes"}
+expect sent disk move as $moveBack
+person edit_note {"key":"notes/20261012-221501-b7c1/20261014-120000-0002.md"}
+expect sent disk open_note as $openBack
+disk {"id":"$moveBack","ok":true,"key":"notes/20261014-120000-0002.md","moved":[{"from":"notes/20261012-221501-b7c1/20261014-120000-0002.md","to":"notes/20261014-120000-0002.md"}],"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}]}
+disk {"id":"$openBack","ok":false,"error":"not_found"}
+expect sent disk open_note as $openBack2
+expect loading=notes/20261014-120000-0002.md active=notes/20261014-120000-0002.md
+person close_note {"key":"notes/20261014-120000-0002.md"}
+expect stale $openBack2
+disk {"id":"$openBack2","ok":true,"key":"notes/20261014-120000-0002.md","read_only":false,"hash":"h5","text":"# Untitled\n"}
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md loading=none texts=7 disk-error=none tree-rev=10 pending=0
+
+# --- an imported file in a note's directory -----------------------------
+
+# A scan finds an imported .md in the open note's directory, and an
+# imported directory beside it. The directory holds items and never
+# opens; the file opens.
+system notes_scan_timer
+expect sent disk scan as $scan4
+disk {"id":"$scan4","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221430-a3f9/inside.md","parent":"notes","kind":"imported"},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/stuff","parent":"notes","kind":"imported","container":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}],"garbage":{}}
+expect imported=2 tree-rev=11
+person edit_note {"key":"notes/stuff"}
+expect nothing-sent
+expect open=notes/20261012-221430-a3f9.md active=notes/20261012-221430-a3f9.md
+person edit_note {"key":"notes/20261012-221430-a3f9/inside.md"}
+expect sent disk open_note as $openInside
+disk {"id":"$openInside","ok":true,"key":"notes/20261012-221430-a3f9/inside.md","read_only":false,"hash":"h6","text":"# Inside\n"}
+expect open=notes/20261012-221430-a3f9.md,notes/20261012-221430-a3f9/inside.md active=notes/20261012-221430-a3f9/inside.md texts=8
+
+# The note goes to the trash; its directory, and the imported file in
+# it, go with it. The reply lists both moves: both open notes are in
+# the trash now, so both close.
+person trash {"key":"notes/20261012-221430-a3f9.md"}
+expect sent disk trash as $trashA
+disk {"id":"$trashA","ok":true,"key":"trash/20261012-221430-a3f9.md","moved":[{"from":"notes/20261012-221430-a3f9.md","to":"trash/20261012-221430-a3f9.md"},{"from":"notes/20261012-221430-a3f9/inside.md","to":"trash/20261012-221430-a3f9/inside.md"}],"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/20261014-120000-0002.md","parent":"notes","kind":"note","id":"20261014-120000-0002","dir":true},{"key":"notes/stuff","parent":"notes","kind":"imported","container":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"},{"key":"trash/20261012-221430-a3f9.md","parent":"trash","kind":"note","id":"20261012-221430-a3f9","dir":true,"trashed":"20261014-120000"},{"key":"trash/20261012-221430-a3f9/inside.md","parent":"trash","kind":"imported"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}]}
+expect open=none active=none gone=0 tree-rev=12 pending=0
+
+# --- a click on a note that goes to the trash ---------------------------
+
+# The trash goes out first, then the click. The trash's reply moves the
+# loading note into the trash, where no note is open: its tab closes at
+# once. The open then finds nothing at the old key: it is stale,
+# nothing more goes out and no code is kept.
+person trash {"key":"notes/20261014-120000-0002.md"}
+expect sent disk trash as $trashN2
+person edit_note {"key":"notes/20261014-120000-0002.md"}
+expect sent disk open_note as $openN2t
+expect open=notes/20261014-120000-0002.md active=notes/20261014-120000-0002.md loading=notes/20261014-120000-0002.md
+disk {"id":"$trashN2","ok":true,"key":"trash/20261014-120000-0002.md","moved":[{"from":"notes/20261014-120000-0002.md","to":"trash/20261014-120000-0002.md"}],"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261014-120000-0004","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/stuff","parent":"notes","kind":"imported","container":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true,"trashed":"20261013-090000"},{"key":"trash/20261012-221430-a3f9.md","parent":"trash","kind":"note","id":"20261012-221430-a3f9","dir":true,"trashed":"20261014-120000"},{"key":"trash/20261012-221430-a3f9/inside.md","parent":"trash","kind":"imported"},{"key":"trash/20261014-120000-0002.md","parent":"trash","kind":"note","id":"20261014-120000-0002","dir":true,"trashed":"20261014-120000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}]}
+expect open=none active=none loading=none tree-rev=13
+expect stale $openN2t
+disk {"id":"$openN2t","ok":false,"error":"not_found"}
+expect nothing-sent
+expect open=none active=none loading=none disk-error=none texts=8 pending=0
+
+# --- a note moves onto the key of an open note --------------------------
+
+# The note in the folder is open and active. A restore moves a note of
+# the trash to that key, and the note there is gone in the same reply.
+# The item at the key is now the moved one: the open note there closes,
+# though the moved note was not open, and no note is open after it.
+person edit_note {"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md"}
+expect sent disk open_note as $openKept
+disk {"id":"$openKept","ok":true,"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","read_only":false,"hash":"h7","text":"# B\n"}
+expect open=notes/20261012-221501-b7c1/20261014-120000-0004.md active=notes/20261012-221501-b7c1/20261014-120000-0004.md texts=9
+person restore {"key":"trash/20261011-120000-9e01.md"}
+expect sent disk restore as $restoreA
+disk {"id":"$restoreA","ok":true,"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","moved":[{"from":"trash/20261011-120000-9e01.md","to":"notes/20261012-221501-b7c1/20261014-120000-0004.md"}],"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261011-120000-9e01","dir":true},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/stuff","parent":"notes","kind":"imported","container":true},{"key":"trash/20261012-221430-a3f9.md","parent":"trash","kind":"note","id":"20261012-221430-a3f9","dir":true,"trashed":"20261014-120000"},{"key":"trash/20261012-221430-a3f9/inside.md","parent":"trash","kind":"imported"},{"key":"trash/20261014-120000-0002.md","parent":"trash","kind":"note","id":"20261014-120000-0002","dir":true,"trashed":"20261014-120000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}]}
+expect open=none
+expect active=none tree-rev=14 pending=0
+
+# --- a move into the trash found by a scan ------------------------------
+
+# The note in the folder is open. Moved by hand into the trash: the
+# scan finds its id at one new key in the trash. The store follows the
+# move but does not close the note (only the app's own trash does,
+# CloseMovedToTrash): it stays open, at its new key under trash/. The
+# screen (window_test) decides whether the tab then closes, from
+# Modified(), which the store does not keep.
+person edit_note {"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md"}
+expect sent disk open_note as $openMoved
+disk {"id":"$openMoved","ok":true,"key":"notes/20261012-221501-b7c1/20261014-120000-0004.md","read_only":false,"hash":"h8","text":"# A\n"}
+expect open=notes/20261012-221501-b7c1/20261014-120000-0004.md active=notes/20261012-221501-b7c1/20261014-120000-0004.md texts=10
+system notes_scan_timer
+expect sent disk scan as $scan5
+disk {"id":"$scan5","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1"},{"key":"notes/20261014-120000-0001","parent":"notes","kind":"folder","container":true,"id":"20261014-120000-0001"},{"key":"notes/stuff","parent":"notes","kind":"imported","container":true},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true},{"key":"trash/20261012-221430-a3f9.md","parent":"trash","kind":"note","id":"20261012-221430-a3f9","dir":true,"trashed":"20261014-120000"},{"key":"trash/20261012-221430-a3f9/inside.md","parent":"trash","kind":"imported"},{"key":"trash/20261014-120000-0002.md","parent":"trash","kind":"note","id":"20261014-120000-0002","dir":true,"trashed":"20261014-120000"},{"key":"trash/20261014-120000-0004.md","parent":"trash","kind":"note","id":"20261014-120000-0004","dir":true}],"garbage":{}}
+expect open=trash/20261011-120000-9e01.md active=trash/20261011-120000-9e01.md trash=5 gone=0 tree-rev=15 pending=0

@@ -1,0 +1,65 @@
+# The theme, the zoom and "Reveal the open note" read from the
+# settings file at start, before the keeper runs. Nothing is sent: the
+# file is the client's own.
+
+expect theme=none zoom=1 reveal-open-note=no
+
+# A file with both keys.
+system local_settings_read {"theme":"light_grey","zoom":1.2}
+expect theme=light_grey zoom=1.2
+
+# A zoom outside 0.5 to 3 is not taken; the theme in the same read is.
+system local_settings_read {"theme":"gruvbox","zoom":9}
+expect theme=gruvbox zoom=1.2
+system local_settings_read {"zoom":0.4}
+expect zoom=1.2
+
+# A missing key keeps the value held.
+system local_settings_read {}
+expect theme=gruvbox zoom=1.2
+
+# An id the window does not know is kept as read; the window draws its
+# default for it.
+system local_settings_read {"theme":"no_such_theme"}
+expect theme=no_such_theme
+
+# The person's choice after the read.
+person choose_theme {"theme":"light_grey"}
+person change_zoom {"zoom":3}
+expect theme=light_grey zoom=3
+person change_zoom {"zoom":3.1}
+expect zoom=3
+expect nothing-sent
+
+# "Reveal the open note": read from the file, then the person's
+# choice in the View menu. Anything but true is off.
+system local_settings_read {"reveal":true}
+expect reveal-open-note=yes theme=light_grey zoom=3
+person set_reveal_open_note {"reveal":false}
+expect reveal-open-note=no
+person set_reveal_open_note {"reveal":true}
+expect reveal-open-note=yes
+person set_reveal_open_note {"reveal":"yes"}
+expect reveal-open-note=no
+expect nothing-sent
+
+# "Open tabs at start": on when the file does not say; only false
+# turns it off. Then the person's choice in the View menu.
+expect restore-tabs=yes
+system local_settings_read {"restore":false}
+expect restore-tabs=no
+system local_settings_read {"restore":"yes"}
+expect restore-tabs=yes
+system local_settings_read {"restore":false}
+expect restore-tabs=no
+system local_settings_read {}
+expect restore-tabs=no
+person set_restore_tabs {"on":true}
+expect restore-tabs=yes
+person set_restore_tabs {"on":"no"}
+expect restore-tabs=no
+person set_restore_tabs {"on":true}
+expect restore-tabs=yes
+person set_restore_tabs {"on":false}
+expect restore-tabs=no
+expect nothing-sent

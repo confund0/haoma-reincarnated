@@ -1,0 +1,37 @@
+# A new note whose key is taken on disk by a file made by hand. The
+# create is refused and the new note closes at once, so its open is
+# stale: the file's text never reaches the screen, and the create's
+# code stays. No keeper line: the cover's notes work before the keeper
+# runs.
+
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true}],"garbage":{}}
+
+# A scan goes out, then Ctrl+N: the create and the open wait behind it.
+system notes_scan_timer
+expect sent disk scan as $scan2
+person new_note
+expect sent disk create_note as $c
+expect sent disk open_note as $o
+
+# The scan finds a file made by hand at the new note's key.
+disk {"id":"$scan2","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-120000-0001.md","parent":"notes","kind":"note","id":"20261014-120000-0001","dir":true}],"garbage":{}}
+
+# The create is refused: the new note closes.
+disk {"id":"$c","ok":false,"error":"taken"}
+expect disk-error=taken
+# The store names the refused request: only a refused create_note makes
+# the window send new_note again.
+expect refused-request=create_note
+
+# The open finds the file made by hand: stale, it opens nothing.
+disk {"id":"$o","ok":true,"key":"notes/20261014-120000-0001.md","read_only":false,"hash":"h","text":"someone else's text"}
+expect disk-error=taken texts=0 open=none
+expect refused-request=create_note
+
+# The next ok reply clears the code and the request's name.
+system notes_scan_timer
+expect sent disk scan as $scan3
+disk {"id":"$scan3","ok":true,"changed":false}
+expect disk-error=none refused-request=none

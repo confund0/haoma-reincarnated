@@ -11,8 +11,9 @@ Two checks:
    sha256sum -c SHA256SUMS
    ```
 
-   Drop the file you downloaded (`haoma-vX.Y.Z-beta-android-arm64.apk`
-   or `haoma-vX.Y.Z-beta-linux-amd64.tar.gz`) and `SHA256SUMS` in the
+   Drop the file you downloaded (`haoma-vX.Y.Z-beta-android-arm64.apk`,
+   `haoma-vX.Y.Z-beta-linux-amd64.tar.gz` or one of the Alpine and
+   Debian packages) and `SHA256SUMS` in the
    same directory. Output should be `OK` per file. If a file is
    missing, `sha256sum -c` prints `FAILED open or read` for it; that's
    fine if you only downloaded a subset — focus on the lines that say
@@ -94,6 +95,13 @@ This fingerprint is the Android trust anchor from v0.1.0-beta on. It
 stays the same across every later release. Once your device has
 installed an APK signed by this key, Android refuses to upgrade with
 any APK signed by a different key. **Mismatch = do not install.**
+
+## On Alpine
+
+The Alpine packages are also signed with the key `keys/haoma.rsa.pub`
+of this repo. With that key in `/etc/apk/keys/`, `apk add` checks the
+signature itself, and `apk verify <file>` checks it without an
+install.
 
 ## Tools
 

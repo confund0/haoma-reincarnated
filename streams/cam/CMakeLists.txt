@@ -6,7 +6,8 @@
 if(CMAKE_SYSTEM_NAME STREQUAL "Android")
   set(_cam_video_impl ${CMAKE_SOURCE_DIR}/platform/video_noop.cpp)
 else()
-  set(_cam_video_impl ${CMAKE_SOURCE_DIR}/${STREAMS_VIDEO_IMPL})
+  set(_cam_video_impl ${STREAMS_VIDEO_IMPL})
+  list(TRANSFORM _cam_video_impl PREPEND ${CMAKE_SOURCE_DIR}/)
 endif()
 
 add_executable(haoma-cam
@@ -18,7 +19,7 @@ target_link_libraries(haoma-cam PRIVATE
   streams_vpx
 )
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  target_link_libraries(haoma-cam PRIVATE pthread)
+  target_link_libraries(haoma-cam PRIVATE PkgConfig::PIPEWIRE pthread)
 endif()
 # Android packages this PIE executable as lib*.so so PackageManager
 # extracts it to nativeLibraryDir, where SELinux permits exec.

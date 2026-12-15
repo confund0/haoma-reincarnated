@@ -213,9 +213,10 @@ void JitterTracker::on_frame_arrival(std::chrono::steady_clock::time_point now) 
   last_   = now;
 }
 
-void control_loop(int fd,
-                  std::atomic<bool>& done,
-                  std::function<void(const ControlMsg&)> on_msg) {
+static void control_loop_body(int fd,
+                              std::atomic<bool>& done,
+                              const std::function<void(const ControlMsg&)>& on_msg,
+                              const std::function<void()>& on_idle) {
   std::string line;
   line.reserve(256);
   pollfd p{};
@@ -229,7 +230,10 @@ void control_loop(int fd,
       if (errno == EINTR) continue;
       return;
     }
-    if (r == 0) continue;
+    if (r == 0) {
+      if (on_idle) on_idle();
+      continue;
+    }
     if (p.revents & (POLLERR | POLLNVAL)) return;
     if (!(p.revents & (POLLIN | POLLHUP))) continue;
 
@@ -254,6 +258,20 @@ void control_loop(int fd,
       }
     }
   }
+}
+
+void control_loop(int fd,
+                  std::atomic<bool>& done,
+                  std::function<void(const ControlMsg&)> on_msg) {
+  control_loop_body(fd, done, on_msg, nullptr);
+}
+
+void control_loop_idle(int fd,
+                       std::atomic<bool>& done,
+                       std::function<void(const ControlMsg&)> on_msg,
+                       std::function<void()> on_idle) {
+  control_loop_body(fd, done, on_msg, on_idle);
+  if (on_idle) on_idle();
 }
 
 void stats_loop(Stats& s,

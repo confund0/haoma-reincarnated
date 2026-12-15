@@ -64,9 +64,23 @@ class Y4mCapture : public VideoCapture {
 
   bool open(int width, int height, int fps,
             std::function<void(const uint8_t* i420)> on_frame) override {
+    if (th_.joinable()) return true;  
     if (path_.empty()) {
       LOG_ERR("y4m capture: --y4m-source required on Linux dev backend");
       return false;
+    }
+    {
+      std::ifstream is(path_, std::ios::binary);
+      std::string header;
+      int w = 0, h = 0, fn = 0, fd = 1;
+      if (!is || !read_line(is, header) || !parse_y4m_header(header, w, h, fn, fd)) {
+        LOG_ERR("y4m: cannot read the clip header of '%s'", path_.c_str());
+        return false;
+      }
+      if (w != width || h != height) {
+        LOG_ERR("y4m: file is %dx%d but cam configured for %dx%d", w, h, width, height);
+        return false;
+      }
     }
     width_ = width;
     height_ = height;
@@ -141,8 +155,14 @@ class Y4mCapture : public VideoCapture {
 
 }  
 
-std::unique_ptr<VideoCapture> make_video_capture(const VideoCaptureConfig& cfg) {
-  return std::make_unique<Y4mCapture>(cfg.y4m_source);
+std::unique_ptr<VideoCapture> make_y4m_capture(const std::string& path) {
+  return std::make_unique<Y4mCapture>(path);
 }
+
+#if !defined(__linux__)
+std::unique_ptr<VideoCapture> make_video_capture(const VideoCaptureConfig& cfg) {
+  return make_y4m_capture(cfg.y4m_source);
+}
+#endif
 
 }  

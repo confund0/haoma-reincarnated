@@ -214,6 +214,10 @@ func run(ctx context.Context, cfg config) error {
 	if err != nil {
 		return fmt.Errorf("files manager: %w", err)
 	}
+
+	if err := filesMgr.WipeOpenTransient(); err != nil {
+		slog.Warn("wipe transient open dir on start failed", slog.Any("err", err))
+	}
 	callsMgr, err := calls.NewManager(st)
 	if err != nil {
 		return fmt.Errorf("calls manager: %w", err)

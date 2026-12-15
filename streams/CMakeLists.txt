@@ -40,11 +40,11 @@ else()
 endif()
 message(STATUS "streams: audio backend = ${STREAMS_AUDIO_IMPL}")
 
-# Same shape for video capture (cam owns its sensor). Linux uses a Y4M
-# file-source dev backend; Android uses NdkCamera. Real V4L2 capture
-# is future work.
+# Same shape for video capture (cam owns its sensor). Linux builds the
+# PipeWire camera and the Y4M clip source (a list of two files);
+# Android uses NdkCamera; macOS and Windows have only the Y4M source.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  set(STREAMS_VIDEO_IMPL "platform/video_y4m.cpp")
+  set(STREAMS_VIDEO_IMPL "platform/video_y4m.cpp;platform/video_pipewire.cpp")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Android")
   set(STREAMS_VIDEO_IMPL "platform/video_android.cpp")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR CMAKE_SYSTEM_NAME STREQUAL "Windows")
@@ -104,6 +104,9 @@ add_library(streams_common STATIC
   common/media_meter.cpp
   common/jitter_buffer.cpp
   common/playout_scaler.cpp
+  common/video_convert.cpp
+  common/video_capture_helpers.cpp
+  common/camera_switch.cpp
 )
 target_include_directories(streams_common PUBLIC ${CMAKE_SOURCE_DIR})
 target_link_libraries(streams_common PUBLIC streams_sodium)

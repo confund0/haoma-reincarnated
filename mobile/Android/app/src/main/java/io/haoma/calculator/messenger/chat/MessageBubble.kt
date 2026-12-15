@@ -263,7 +263,8 @@ private fun MessageBody(event: TimelineEvent, textColor: androidx.compose.ui.gra
                         .onFailure { t ->
                             Logger.w(
                                 "message-bubble",
-                                "url open failed url=$url err=${t.message ?: "?"}",
+                                
+                                "url open failed err=${t.javaClass.simpleName}",
                             )
                         }
                     Unit

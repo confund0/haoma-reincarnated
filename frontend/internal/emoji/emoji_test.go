@@ -15,7 +15,7 @@ func TestCatalogLoads(t *testing.T) {
 	}
 	all := emoji.All()
 	if len(all) < 100 {
-		t.Errorf("catalog suspiciously small: %d entries (expected ~1400 from siproxylin port)", len(all))
+		t.Errorf("catalog suspiciously small: %d entries (expected ~1400)", len(all))
 	}
 }
 

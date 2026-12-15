@@ -1,0 +1,42 @@
+# The keeper starts at safe-lock: it found haomad running. The PIN opens
+# the passphrase window. The first unlock fails: haomad does not pass
+# the check of its credential, and the keeper keeps it. The second
+# unlock succeeds.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"safe-lock"}
+expect screen=cover mode=safe-lock haoma-addr=empty
+
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+expect screen=passphrase_window
+
+# The daemons fail: no mode_changed, as the keeper stays at safe-lock.
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1 screen=unlocking
+keeper {"id":"$unlock1","ok":false,"code":"daemon_failed"}
+expect screen=passphrase_window refused=daemon_failed mode=safe-lock strikes=0 pending=0
+
+# The second try: unlocked.
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock2 screen=unlocking
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+keeper {"id":"$unlock2","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger mode=unlocked refused=none haoma-addr=set pending=0
+
+# Idle locks to soft-lock.
+system idle_timer
+expect sent keeper idle as $idle1 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle1","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock pending=0
+expect nothing-sent

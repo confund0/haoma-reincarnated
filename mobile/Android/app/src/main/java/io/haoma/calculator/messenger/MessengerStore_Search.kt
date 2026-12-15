@@ -73,7 +73,7 @@ fun MessengerStore.runChatSearch(chatId: String, query: String) {
             )
             Logger.i(
                 "search",
-                "chat=${shortChat(chatId)} q=${trimmed.take(16)} hits=${resp.matches.size} truncated=${resp.truncated}",
+                "chat=${shortChat(chatId)} q_len=${trimmed.length} hits=${resp.matches.size} truncated=${resp.truncated}",
             )
             if (resp.matches.isNotEmpty()) {
                 

@@ -1,0 +1,29 @@
+# File, Quit while unlocking: the cover at once. The unlock succeeds and
+# opens nothing; then the lock runs hard-lock. File, Quit ends the
+# client and the keeper life.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1 screen=unlocking
+
+person file_quit
+expect screen=cover
+expect sent keeper lock as $lock1 screen=cover
+expect stale $unlock1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect screen=cover mode=unlocked
+keeper {"id":"$unlock1","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+expect screen=cover haoma-addr=set
+keeper {"event":"mode_changed","mode":"hard-lock","reason":"person"}
+keeper {"id":"$lock1","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock haoma-addr=empty pending=0
+expect nothing-sent

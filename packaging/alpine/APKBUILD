@@ -1,0 +1,82 @@
+# Maintainer: confundo <confundo@tutanota.com>
+pkgname=haoma-text
+pkgver=0.2.0_beta
+pkgrel=0
+pkgdesc="A private messenger over Tor"
+url="https://github.com/confund0/haoma-reincarnated"
+arch="x86_64"
+license="AGPL-3.0-or-later AND MPL-2.0 AND CC-BY-3.0"
+depends="tor xdg-utils"
+makedepends="
+	cmake
+	git
+	go
+	libsodium-dev
+	libvpx-dev
+	opus-dev
+	pcre2-dev
+	pipewire-dev
+	pkgconf
+	qt6-qtbase-dev
+	qt6-qtwebsockets-dev
+	samurai
+	zxing-cpp-dev
+	"
+subpackages="haoma-notes:notes"
+install="$pkgname.post-install haoma-notes.post-install"
+# net: the build fetches the Go toolchain and modules and the lumos-md
+# editor. !check: the release runs the tests before it builds packages.
+options="net !check"
+_tag=v${pkgver/_/-}
+source="haoma-$pkgver.tar.gz::https://github.com/confund0/haoma-reincarnated/archive/refs/tags/$_tag.tar.gz"
+builddir="$srcdir/haoma-reincarnated-${_tag#v}"
+
+build() {
+	# The go.mod files name a newer Go than Alpine's go package, which
+	# sets GOTOOLCHAIN=local; auto fetches the named toolchain.
+	export GOTOOLCHAIN=auto
+	make -f desktop/top.mk V=1 VERSION="$_tag" BUILD_JOBS="${JOBS:-2}" \
+		linux-release notes-release
+}
+
+# Installs the daemons, haoma-text, the call helpers and their licenses
+# into $1 as package $2.
+_text() {
+	install -Dm755 -t "$1"/usr/bin \
+		"$builddir"/tmp/bins/haomad \
+		"$builddir"/tmp/bins/haoma \
+		"$builddir"/tmp/bins/haoma-text \
+		"$builddir"/tmp/bins/haoma-vault \
+		"$builddir"/tmp/bins/haoma-mic \
+		"$builddir"/tmp/bins/haoma-spk \
+		"$builddir"/tmp/bins/haoma-cam \
+		"$builddir"/tmp/bins/haoma-vid
+	install -Dm644 -t "$1"/usr/share/licenses/"$2" \
+		"$builddir"/LICENSE \
+		"$builddir"/backend/internal/bencode/LICENSE \
+		"$builddir"/backend/internal/pair/effshort_LICENSE.md
+}
+
+package() {
+	_text "$pkgdir" "$pkgname"
+}
+
+# haoma-notes holds all of haoma-text, so one package is enough on a
+# desktop, and it takes haoma-text's place.
+notes() {
+	pkgdesc="$pkgdesc (desktop app, with haoma-text)"
+	license="AGPL-3.0-or-later AND AGPL-3.0-only AND MPL-2.0 AND CC-BY-3.0 AND Unicode-3.0 AND CC-BY-4.0"
+	depends="tor xdg-utils font-noto-emoji"
+	provides="haoma-text=$pkgver-r$pkgrel"
+	replaces="haoma-text"
+	_text "$subpkgdir" "$subpkgname"
+	install -Dm755 -t "$subpkgdir"/usr/bin \
+		"$builddir"/tmp/bins/haoma-notes \
+		"$builddir"/tmp/bins/haoma-keeper
+	install -Dm644 -t "$subpkgdir"/usr/share/applications \
+		"$builddir"/packaging/haoma-notes.desktop
+}
+
+sha512sums="
+SKIP
+"

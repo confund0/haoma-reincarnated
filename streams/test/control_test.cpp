@@ -4,6 +4,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <atomic>
+#include <thread>
+#include <unistd.h>
 
 using namespace haoma::streams;
 
@@ -72,6 +75,29 @@ int main() {
              "emit_event line has the event prefix");
     }
     std::remove(path.c_str());
+  }
+
+  {
+    int p[2];
+    EXPECT(::pipe(p) == 0, "idle: pipe");
+    const char line[] = "{\"cmd\":\"mute\"}\n";
+    EXPECT(::write(p[1], line, sizeof(line) - 1) == (ssize_t)(sizeof(line) - 1), "idle: write");
+    std::atomic<bool> done{false};
+    std::atomic<bool> muted{false};
+    std::atomic<int> idle_calls{0};
+    std::atomic<bool> muted_at_first_idle{false};
+    std::thread th(control_loop_idle, p[0], std::ref(done),
+                   [&](const ControlMsg& m) { if (m.cmd == Command::Mute) muted.store(true); },
+                   [&]() {
+                     if (idle_calls.fetch_add(1) == 0) muted_at_first_idle.store(muted.load());
+                   });
+    for (int i = 0; i < 100 && idle_calls.load() == 0; i++) ::usleep(10000);
+    done.store(true);
+    th.join();
+    EXPECT(idle_calls.load() > 0, "idle: on_idle ran");
+    EXPECT(muted_at_first_idle.load(), "idle: Mute handled before the first idle call");
+    ::close(p[0]);
+    ::close(p[1]);
   }
 
   if (fails) {

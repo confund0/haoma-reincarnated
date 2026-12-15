@@ -336,6 +336,7 @@ func TestShouldSkipFile(t *testing.T) {
 	}{
 		{"ordinary cpp file", "/a/b/foo.cpp", 0, false, ""},
 		{"ordinary header", "/a/b/foo.h", 0, false, ""},
+		{"qt style sheet", "/a/b/10-base.qss", 0, false, ""},
 		{"non-cpp extension", "/a/b/foo.go", 0, true, ""},
 		{"moc generated file", "/a/b/moc_widget.cpp", 0, true, "generated"},
 		{"a symlink is skipped, not followed", "/a/b/foo.cpp", fs.ModeSymlink, true, "symlink"},

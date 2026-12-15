@@ -26,3 +26,7 @@ test: build
 	$(BIN_DIR)/streams_media_meter_test
 	$(BIN_DIR)/streams_jitter_buffer_test
 	$(BIN_DIR)/streams_playout_scaler_test
+	$(BIN_DIR)/streams_video_convert_test
+	$(BIN_DIR)/streams_video_capture_helpers_test
+	$(BIN_DIR)/streams_camera_switch_test
+	$(BIN_DIR)/streams_raw_accept_test

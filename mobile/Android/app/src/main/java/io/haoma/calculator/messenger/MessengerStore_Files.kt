@@ -37,7 +37,8 @@ fun MessengerStore.attachFromUri(
         val copied = try {
             withContext(Dispatchers.IO) { SafBridge.copyUriToCache(ctx, uri) }
         } catch (t: Throwable) {
-            appendStatus("attach copy failed: ${t.message ?: "?"}", level = StatusLevel.WARN)
+            
+            appendStatus("attach copy failed: ${t.javaClass.simpleName}", level = StatusLevel.WARN)
             return@launch
         }
         try {
@@ -49,7 +50,8 @@ fun MessengerStore.attachFromUri(
             )
             if (reply.type == FrameType.Error) {
                 val err = reply.payload?.let(ErrorPayload::fromJson)
-                appendStatus("attach error: ${err?.message ?: "?"}", level = StatusLevel.WARN)
+                
+                appendStatus("attach error: ${err?.code ?: "?"}", level = StatusLevel.WARN)
             } else {
                 val resp = reply.payload?.let(SendFileResponse::fromJson)
                 

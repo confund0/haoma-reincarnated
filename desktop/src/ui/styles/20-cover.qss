@@ -1,0 +1,92 @@
+
+QWidget#coverSide {
+    background-color: {{bg_bar}};
+    border-right: 1px solid {{divider}};
+}
+
+QLineEdit#coverSearch {
+    padding: 6px;
+}
+
+QTreeView#coverTree {
+    background-color: {{bg_bar}};
+    color: {{fg_primary}};
+    border: none;
+    outline: none;
+}
+
+QTreeView#coverTree::item {
+    padding: 5px 6px;
+}
+
+QTreeView#coverTree::item:hover {
+    background-color: {{bg_hover}};
+}
+
+QTreeView#coverTree::item:selected {
+    background-color: {{sel_bg}};
+    color: {{sel_fg}};
+}
+
+QLabel#coverEmpty {
+    background: transparent;
+    color: {{fg_dim}};
+    padding: 12px;
+}
+
+QTabWidget#coverTabs::pane {
+    border: none;
+}
+
+QPlainTextEdit#coverNote {
+    border: none;
+    border-radius: 0;
+    padding: 14px 18px;
+}
+
+QWidget#coverNoteBanner {
+    background-color: {{bg_banner}};
+    border-bottom: 1px solid {{divider}};
+}
+
+QWidget#coverNoteBanner[severity="info"] {
+    background-color: {{c_ok_bg}};
+}
+
+QWidget#coverNoteBanner[severity="warn"] {
+    background-color: {{c_warn_bg}};
+}
+
+QWidget#coverNoteBanner[severity="critical"] {
+    background-color: {{c_danger_bg}};
+}
+
+QLabel#coverNoteBannerText {
+    color: {{fg_primary}};
+    background-color: transparent;
+    padding: 2px 10px;
+}
+
+QPushButton#coverNoteBannerButton,
+QPushButton#coverNoteBannerSaveAsShownButton,
+QPushButton#coverNoteBannerHideButton,
+QPushButton#coverNoteBannerShowChangesButton {
+    margin: 2px 10px 2px 0;
+    padding: 1px 8px;
+}
+
+QWidget#coverNotesTabCorner {
+    background-color: transparent;
+}
+
+QToolButton#coverNotesNewTab,
+QToolButton#coverNotesUndoCloseTab {
+    padding: 1px 6px;
+}
+
+QLabel#coverStorageBanner {
+    background-color: {{c_warn_bg}};
+    color: {{fg_primary}};
+    padding: 4px 10px;
+    border-bottom: 1px solid {{divider}};
+}

@@ -1,0 +1,19 @@
+# The keeper exits while the search field is armed. With no mode the
+# cover cannot be armed again.
+#
+# The settings of this keeper life do not matter: it never unlocks.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+
+# With a mode, arming works.
+system arm_keys
+expect screen=armed
+
+# The keeper goes: the cover, no mode.
+system keeper_gone
+expect screen=cover mode=none pending=0
+
+# The same cover, with no mode, cannot be armed.
+system arm_keys
+expect screen=cover mode=none
+expect nothing-sent

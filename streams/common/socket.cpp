@@ -80,4 +80,36 @@ int accept_one(int listen_fd) {
   return cfd;
 }
 
+int accept_same_uid(std::atomic<int>& listen_fd, uid_t want) {
+  const int lfd = listen_fd.load();
+  if (lfd < 0) return -1;
+  for (;;) {
+    int cfd = ::accept(lfd, nullptr, nullptr);
+    if (cfd < 0) {
+      if (errno == EINTR) {
+        LOG_INFO("accept interrupted (shutdown)");
+      } else {
+        LOG_INFO("raw accept ended: %s", std::strerror(errno));
+      }
+      return -1;
+    }
+#ifdef SO_PEERCRED
+    ucred cred{};
+    socklen_t len = sizeof(cred);
+    if (::getsockopt(cfd, SOL_SOCKET, SO_PEERCRED, &cred, &len) < 0 ||
+        cred.uid != want) {
+      LOG_INFO("raw client of another uid refused");
+      LOG_DBG("raw client uid=%u", (unsigned)cred.uid);
+      ::close(cfd);
+      continue;
+    }
+#else
+    (void)want;
+#endif
+    int l = listen_fd.exchange(-1);
+    if (l >= 0) ::close(l);
+    return cfd;
+  }
+}
+
 }

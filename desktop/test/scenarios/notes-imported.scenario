@@ -1,0 +1,24 @@
+# Imported items of the cover's notes. A file that is no note, like a
+# PDF, does not open: the disk side says so with "opens":false, and a
+# click sends nothing. An imported note opens like a note. No keeper
+# line: the cover's notes work before the keeper runs.
+
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/manual.pdf","parent":"notes","kind":"imported","name":"manual.pdf","opens":false},{"key":"notes/shopping.md","parent":"notes","kind":"imported","name":"shopping.md","title":"milk"}],"garbage":{}}
+expect imported=2 open=none tree-rev=1
+
+# The PDF: nothing opens and no request goes out.
+person edit_note {"key":"notes/manual.pdf"}
+expect nothing-sent
+expect open=none active=none loading=none
+
+# read_note on the PDF sends nothing either: it does not open.
+request disk read_note {"key":"notes/manual.pdf"}
+expect nothing-sent
+
+# The imported note opens.
+person edit_note {"key":"notes/shopping.md"}
+expect sent disk open_note as $open1
+disk {"id":"$open1","ok":true,"key":"notes/shopping.md","read_only":false,"hash":"h","text":"milk\n"}
+expect open=notes/shopping.md active=notes/shopping.md loading=none texts=1 pending=0

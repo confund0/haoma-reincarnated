@@ -1,0 +1,99 @@
+# Panic: a triple Escape draws the cover before panic is sent, from
+# every screen.
+#
+# The settings of this keeper life: idle action soft-lock, panic action
+# hard-lock, PIN validity 0. Before the first unlock the keeper does not
+# know them and panic runs hard-lock.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+
+# From the armed field. Hard-lock already: no mode_changed.
+system arm_keys
+expect screen=armed
+system triple_escape
+expect screen=cover
+expect sent keeper panic as $panic1 screen=cover
+keeper {"id":"$panic1","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=0
+
+# From the passphrase window.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+expect screen=passphrase_window
+system triple_escape
+expect screen=cover strikes=0
+expect sent keeper panic as $panic2 screen=cover
+keeper {"id":"$panic2","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=0
+
+# From the unlocking screen: the unlock refused after it shows nothing.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin2
+keeper {"id":"$pin2","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"wrong"}
+expect sent keeper unlock as $unlock1 screen=unlocking
+system triple_escape
+expect screen=cover
+expect sent keeper panic as $panic3 screen=cover
+expect stale $unlock1
+keeper {"id":"$unlock1","ok":false,"code":"wrong_passphrase"}
+expect screen=cover refused=none strikes=0
+keeper {"id":"$panic3","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=0
+
+# The first unlock: the messenger.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin3
+keeper {"id":"$pin3","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock2
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$unlock2","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"hard-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger haoma-addr=set
+
+# From the messenger: the cover while still unlocked, then hard-lock.
+system triple_escape
+expect screen=cover mode=unlocked
+expect sent keeper panic as $panic4 screen=cover
+keeper {"event":"mode_changed","mode":"hard-lock","reason":"panic"}
+keeper {"id":"$panic4","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock haoma-addr=empty pending=0
+
+# Unlock again, then idle to soft-lock.
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin4
+keeper {"id":"$pin4","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock3
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read2
+keeper {"id":"$unlock3","ok":true,"api_addr":"127.0.0.1:4101","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read2","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"hard-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+system idle_timer
+expect sent keeper idle as $idle1 screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idle1","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock haoma-addr=set
+
+# From the soft-lock cover: hard-lock.
+system triple_escape
+expect screen=cover
+expect sent keeper panic as $panic5 screen=cover
+keeper {"event":"mode_changed","mode":"hard-lock","reason":"panic"}
+keeper {"id":"$panic5","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock haoma-addr=empty pending=0
+expect nothing-sent

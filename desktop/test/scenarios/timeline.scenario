@@ -1,0 +1,90 @@
+# The timeline from the wire corpus. The keeper unlocks, haoma
+# connects, its welcome comes as the reply to hello, timeline rows and
+# their delivery states come and go, and safe-lock drops them. A row
+# read after the lock does not come back.
+#
+# The settings of this keeper life: idle action safe-lock, panic action
+# safe-lock, PIN validity 0.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$unlock1","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"safe-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger mode=unlocked haoma-addr=set
+
+system haoma_connection_made
+expect haoma=up
+expect sent haoma hello as $hello
+expect pending=1
+
+# The welcome: the reads at connect, in the phone's order. Unlocked,
+# client_lock_state goes too, after subscribe; then sync_settings, the
+# vault fields read, with no reply.
+haoma @welcome $hello
+expect sent haoma subscribe
+expect sent haoma client_lock_state
+expect sent haoma sync_settings
+expect sent haoma list_peers
+expect sent haoma list_chats
+expect sent haoma system_info
+expect sent haoma list_inherited_contacts
+expect sent haoma invitations_list
+expect sent haoma external_probe_burst
+expect sent haoma devicelinks_list
+expect sent haoma get_destroy_pin
+expect sent haoma client_focus
+expect nothing-sent
+expect pending=9 rows=0
+
+# A row, and the same row again.
+haoma @timeline-event.text-outbound-read
+expect rows=1 delivery=9c1e4d7a3f80426bb52c8e0f19a73d65:read
+haoma @timeline-event.text-outbound-read
+expect rows=1
+
+# A delivery push for that row's envelope: read outranks sent, so the
+# row keeps read.
+haoma @delivery-state-changed.sent
+expect rows=1 delivery=9c1e4d7a3f80426bb52c8e0f19a73d65:read
+
+# A row at sent; a delivery push moves it to delivered.
+haoma @timeline-event.text-tombstoned
+expect rows=2 delivery=2c74a91f8b035d6ea19c04f72b8d6531:sent
+haoma {"type":"delivery.state-changed","payload":{"envelope_id":"94d2c60b7e185af3026d9b41c73e50a8","state":"delivered","at":1754903130,"attempts":1}}
+expect delivery=2c74a91f8b035d6ea19c04f72b8d6531:delivered
+
+# Retention removes that row.
+haoma @timeline-event-deleted
+expect rows=1
+
+# A row of another chat.
+haoma @timeline-event.text-decrypt-failed
+expect rows=2
+expect nothing-sent
+
+# Idle with the safe-lock idle action: the timeline goes, and haoma's
+# address with it.
+system idle_timer
+expect screen=cover
+expect sent keeper idle as $idle1 screen=cover
+keeper {"event":"mode_changed","mode":"safe-lock","reason":"idle"}
+expect mode=safe-lock rows=0 haoma-addr=empty
+keeper {"id":"$idle1","ok":true,"mode":"safe-lock"}
+
+# A frame read after the lock line does not fill it again.
+haoma @timeline-event.text-inbound-read
+expect rows=0
+expect nothing-sent
+
+# haoma stops: its requests get no reply.
+system haoma_connection_lost
+expect haoma=down pending=0 rows=0

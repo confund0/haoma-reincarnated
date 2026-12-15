@@ -1,0 +1,9 @@
+# Packages for the project's own releases, not uploads to the Debian archive: no ITP bug.
+haoma-text: initial-upload-closes-no-bugs
+# Each program prints its own help with --help.
+haoma-text: no-manual-page
+# Go programs, built with CGO_ENABLED=0: static on purpose.
+haoma-text: statically-linked-binary [usr/bin/haoma]
+haoma-text: statically-linked-binary [usr/bin/haoma-text]
+haoma-text: statically-linked-binary [usr/bin/haoma-vault]
+haoma-text: statically-linked-binary [usr/bin/haomad]

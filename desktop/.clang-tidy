@@ -1,0 +1,29 @@
+# desktop/.clang-tidy — the checks for `make -C desktop tidy`.
+#
+# Base set: bugprone-*, cert-*, cppcoreguidelines-*. Checks turned off
+# below, one line each, with the Qt idiom each one clashes with:
+#
+#   cppcoreguidelines-owning-memory
+#     Qt's parent-child ownership (new QWidget(parent), deleteLater) is
+#     not gsl::owner<T*>; the check would flag every Qt object we make.
+#   cppcoreguidelines-pro-type-reinterpret-cast
+#     Qt's own macros (qobject_cast internals, Q_DECLARE_METATYPE) and
+#     signal/slot connections use reinterpret_cast under the hood; code
+#     that touches them trips this even when it is not the one casting.
+#   cppcoreguidelines-avoid-non-const-global-variables
+#     Qt needs file-scope QApplication/QCoreApplication state and
+#     Q_GLOBAL_STATIC in a few places; this is Qt's idiom, not ours.
+#   cppcoreguidelines-special-member-functions
+#     QObject-derived classes disable copy by inheritance already; this
+#     check still wants an explicit rule of five on every one of them.
+#   cert-dcl21-cpp
+#     deprecated in current clang-tidy releases for modern C++; kept
+#     listed here so a future upgrade's warning about it is expected.
+
+Checks: 'bugprone-*,cert-*,cppcoreguidelines-*,-cppcoreguidelines-owning-memory,-cppcoreguidelines-pro-type-reinterpret-cast,-cppcoreguidelines-avoid-non-const-global-variables,-cppcoreguidelines-special-member-functions,-cert-dcl21-cpp'
+
+# Every warning from an enabled check fails the build; a clang-tidy
+# finding in `make tidy` / `make check` is a hard stop, like -Werror.
+WarningsAsErrors: '*'
+HeaderFilterRegex: '^(?!.*build/generated).*desktop/(src|test)/.*'
+FormatStyle: none

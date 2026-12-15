@@ -1,0 +1,48 @@
+Source: haoma
+Section: net
+Priority: optional
+Maintainer: confundo <confundo@tutanota.com>
+Build-Depends: debhelper-compat (= 13),
+               ca-certificates,
+               cmake,
+               git,
+               golang-go,
+               libopus-dev,
+               libpcre2-dev,
+               libpipewire-0.3-dev,
+               libsodium-dev,
+               libvpx-dev,
+               libzxing-dev,
+               ninja-build,
+               pkgconf,
+               qt6-base-dev,
+               qt6-websockets-dev
+Standards-Version: 4.7.2
+Homepage: https://github.com/confund0/haoma-reincarnated
+Rules-Requires-Root: no
+
+Package: haoma-text
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, tor, xdg-utils
+Recommends: libglib2.0-bin, libnotify-bin, pipewire, wireplumber
+Description: private messenger over Tor - terminal client
+ haoma sends messages, files and calls between devices over Tor onion
+ services. This package holds the daemons, the terminal client
+ haoma-text and the call helpers.
+
+Package: haoma-notes
+Architecture: amd64
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         fonts-noto-color-emoji,
+         qt6-wayland,
+         tor,
+         xdg-utils
+Recommends: libglib2.0-bin, libnotify-bin, pipewire, wireplumber
+Provides: haoma-text
+Conflicts: haoma-text
+Replaces: haoma-text
+Description: private messenger over Tor - desktop app
+ haoma sends messages, files and calls between devices over Tor onion
+ services. This package holds the desktop app, shown as a notes app
+ until it is unlocked, and all of haoma-text.

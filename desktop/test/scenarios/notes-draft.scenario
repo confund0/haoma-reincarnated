@@ -1,0 +1,269 @@
+# Drafts in the cover's notes, on the store side: write_draft and
+# discard_draft, their refusals, replies after a move, a close, the
+# messenger and Quit, and the open replies that carry a draft. What
+# the window does with a draft (the timer, the banner, Ctrl+Z) is
+# tested with the window. Two open replies carry a `draft` field (an
+# open and a reload): the script cannot see what the window was
+# given, so these lines only show that the dispatcher takes them.
+
+system notes_start
+expect sent disk scan as $scan1
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/20261015-090200-d003.md","parent":"notes","kind":"note","id":"d003","dir":true},{"key":"notes/20261015-090300-d004.md","parent":"notes","kind":"note","id":"d004","dir":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}],"garbage":{}}
+expect notes=15 trash=0 gone=0 pending=0
+
+# --- an ok draft, then discard (no note open) ---------------------------
+
+request disk write_draft {"key":"notes/20261015-090000-d001.md","revision":1,"hash":"h1","text":"# D1 edited\n"}
+expect sent disk write_draft as $draft1a
+disk {"id":"$draft1a","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true,"draft":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/20261015-090200-d003.md","parent":"notes","kind":"note","id":"d003","dir":true},{"key":"notes/20261015-090300-d004.md","parent":"notes","kind":"note","id":"d004","dir":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=1 disk-error=none
+
+person discard_edits {"key":"notes/20261015-090000-d001.md"}
+expect sent disk discard_draft as $disc1a
+disk {"id":"$disc1a","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/20261015-090200-d003.md","parent":"notes","kind":"note","id":"d003","dir":true},{"key":"notes/20261015-090300-d004.md","parent":"notes","kind":"note","id":"d004","dir":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=0 disk-error=none
+
+# --- Discard changes: discard_edits, then reload_note -------------------
+
+person edit_note {"key":"notes/20261015-090100-d002.md"}
+expect sent disk open_note as $open2
+disk {"id":"$open2","ok":true,"key":"notes/20261015-090100-d002.md","read_only":false,"hash":"h2","text":"# D2\n"}
+expect open=notes/20261015-090100-d002.md pending=0
+
+request disk write_draft {"key":"notes/20261015-090100-d002.md","revision":1,"hash":"h2","text":"# D2 edited\n"}
+expect sent disk write_draft as $draft2a
+disk {"id":"$draft2a","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true,"draft":true},{"key":"notes/20261015-090200-d003.md","parent":"notes","kind":"note","id":"d003","dir":true},{"key":"notes/20261015-090300-d004.md","parent":"notes","kind":"note","id":"d004","dir":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=1 disk-error=none
+
+person discard_edits {"key":"notes/20261015-090100-d002.md"}
+expect sent disk discard_draft as $disc2a
+disk {"id":"$disc2a","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/20261015-090200-d003.md","parent":"notes","kind":"note","id":"d003","dir":true},{"key":"notes/20261015-090300-d004.md","parent":"notes","kind":"note","id":"d004","dir":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=0 disk-error=none
+
+person reload_note {"key":"notes/20261015-090100-d002.md"}
+expect sent disk open_note as $reload2 reload=yes
+disk {"id":"$reload2","ok":true,"key":"notes/20261015-090100-d002.md","read_only":false,"hash":"h2","text":"# D2\n"}
+expect open=notes/20261015-090100-d002.md pending=0
+
+# --- a draft refused not_found after a move by the app -------------------
+
+person edit_note {"key":"notes/20261015-090200-d003.md"}
+expect sent disk open_note as $open3
+disk {"id":"$open3","ok":true,"key":"notes/20261015-090200-d003.md","read_only":false,"hash":"h3","text":"# D3\n"}
+expect open=notes/20261015-090100-d002.md,notes/20261015-090200-d003.md pending=0
+
+request disk write_draft {"key":"notes/20261015-090200-d003.md","revision":1,"hash":"h3","text":"# D3 edited\n"}
+expect sent disk write_draft as $draftApp
+
+person move {"key":"notes/20261015-090200-d003.md","to":"notes/Other"}
+expect sent disk move as $moveApp
+disk {"id":"$moveApp","ok":true,"key":"notes/Other/20261015-090200-d003.md","moved":[{"from":"notes/20261015-090200-d003.md","to":"notes/Other/20261015-090200-d003.md"}],"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true},{"key":"notes/20261015-090300-d004.md","parent":"notes","kind":"note","id":"d004","dir":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect open=notes/20261015-090100-d002.md,notes/Other/20261015-090200-d003.md notes=15 disk-error=none
+
+disk {"id":"$draftApp","ok":false,"error":"not_found"}
+expect disk-error=not_found
+
+request disk write_draft {"key":"notes/Other/20261015-090200-d003.md","revision":1,"hash":"h3","text":"# D3 edited\n"}
+expect sent disk write_draft as $draftApp2
+disk {"id":"$draftApp2","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-090300-d004.md","parent":"notes","kind":"note","id":"d004","dir":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=1 disk-error=none
+
+# --- a draft refused not_found after a hand move found by a scan ---------
+
+person edit_note {"key":"notes/20261015-090300-d004.md"}
+expect sent disk open_note as $open4
+disk {"id":"$open4","ok":true,"key":"notes/20261015-090300-d004.md","read_only":false,"hash":"h4","text":"# D4\n"}
+expect open=notes/20261015-090100-d002.md,notes/20261015-090300-d004.md,notes/Other/20261015-090200-d003.md pending=0
+
+request disk write_draft {"key":"notes/20261015-090300-d004.md","revision":1,"hash":"h4","text":"# D4 edited\n"}
+expect sent disk write_draft as $draftHand
+
+system notes_scan_timer
+expect sent disk scan as $scanHand
+disk {"id":"$scanHand","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-095500-d004.md","parent":"notes","kind":"note","id":"d004","dir":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}],"garbage":{}}
+expect open=notes/20261015-090100-d002.md,notes/20261015-095500-d004.md,notes/Other/20261015-090200-d003.md notes=15
+
+disk {"id":"$draftHand","ok":false,"error":"not_found"}
+expect disk-error=not_found
+
+request disk write_draft {"key":"notes/20261015-095500-d004.md","revision":1,"hash":"h4","text":"# D4 edited\n"}
+expect sent disk write_draft as $draftHand2
+disk {"id":"$draftHand2","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-095500-d004.md","parent":"notes","kind":"note","id":"d004","dir":true,"draft":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=2 disk-error=none
+
+# --- a draft refused io (no move involved) --------------------------------
+
+request disk write_draft {"key":"notes/20261015-090400-d005.md","revision":1,"hash":"h5","text":"# D5 edited\n"}
+expect sent disk write_draft as $draftIo
+disk {"id":"$draftIo","ok":false,"error":"io"}
+expect disk-error=io drafts=2
+
+# --- a draft reply after its note closed: the tree only -------------------
+
+person edit_note {"key":"notes/20261015-090500-d006.md"}
+expect sent disk open_note as $open6
+disk {"id":"$open6","ok":true,"key":"notes/20261015-090500-d006.md","read_only":false,"hash":"h6","text":"# D6\n"}
+expect pending=0
+
+request disk write_draft {"key":"notes/20261015-090500-d006.md","revision":1,"hash":"h6","text":"# D6 edited\n"}
+expect sent disk write_draft as $draftClosed
+person close_note {"key":"notes/20261015-090500-d006.md"}
+expect nothing-sent
+
+disk {"id":"$draftClosed","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-095500-d004.md","parent":"notes","kind":"note","id":"d004","dir":true,"draft":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true,"draft":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=3 disk-error=none open=notes/20261015-090100-d002.md,notes/20261015-095500-d004.md,notes/Other/20261015-090200-d003.md
+
+# --- an open reply and a reload reply, each carrying draft ---------------
+
+person edit_note {"key":"notes/20261015-090600-d007.md"}
+expect sent disk open_note as $open7
+disk {"id":"$open7","ok":true,"key":"notes/20261015-090600-d007.md","read_only":false,"hash":"h7","text":"# D7\n","draft":{"text":"# D7 saved draft\n","revision":1,"hash":"h7","time":"2026-10-15T09:15:00Z"}}
+expect pending=0
+
+person edit_note {"key":"notes/20261015-090700-d008.md"}
+expect sent disk open_note as $open8
+disk {"id":"$open8","ok":true,"key":"notes/20261015-090700-d008.md","read_only":false,"hash":"h8","text":"# D8\n"}
+expect pending=0
+
+person reload_note {"key":"notes/20261015-090700-d008.md"}
+expect sent disk open_note as $reload8 reload=yes
+disk {"id":"$reload8","ok":true,"key":"notes/20261015-090700-d008.md","read_only":false,"hash":"h8","text":"# D8\n","draft":{"text":"# ignored\n","revision":9,"hash":"zzz","time":"2026-10-15T09:16:00Z"}}
+expect pending=0
+
+# --- a read-only open with a draft field, and reason no_directory --------
+
+person edit_note {"key":"notes/20261015-090800-d009.md"}
+expect sent disk open_note as $open9
+disk {"id":"$open9","ok":true,"key":"notes/20261015-090800-d009.md","read_only":true,"reason":"too_large","hash":"h9","text":"x","draft":{"text":"# ignored\n","revision":1,"hash":"h9","time":"2026-10-15T09:17:00Z"}}
+expect read-only=1 pending=0
+
+person edit_note {"key":"notes/20261015-090900-d00a.md"}
+expect sent disk open_note as $open10a
+disk {"id":"$open10a","ok":true,"key":"notes/20261015-090900-d00a.md","read_only":true,"reason":"no_directory","hash":"h10","text":"y"}
+expect read-only=2 open=notes/20261015-090100-d002.md,notes/20261015-090600-d007.md,notes/20261015-090700-d008.md,notes/20261015-090800-d009.md,notes/20261015-090900-d00a.md,notes/20261015-095500-d004.md,notes/Other/20261015-090200-d003.md pending=0
+
+# --- a draft and a save of the same note both out, replies in order ------
+
+person edit_note {"key":"notes/20261015-091000-d00b.md"}
+expect sent disk open_note as $open11
+disk {"id":"$open11","ok":true,"key":"notes/20261015-091000-d00b.md","read_only":false,"hash":"hb","text":"# DB\n"}
+expect pending=0
+
+request disk write_draft {"key":"notes/20261015-091000-d00b.md","revision":1,"hash":"hb","text":"# DB edited\n"}
+expect sent disk write_draft as $draftB
+person save_note {"key":"notes/20261015-091000-d00b.md"}
+expect nothing-sent
+request disk save_note {"key":"notes/20261015-091000-d00b.md","hash":"hb","revision":1,"text":"# DB edited\n"}
+expect sent disk save_note as $saveB
+
+disk {"id":"$draftB","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-095500-d004.md","parent":"notes","kind":"note","id":"d004","dir":true,"draft":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true,"draft":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true,"draft":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=4 disk-error=none
+
+disk {"id":"$saveB","ok":true,"revision":1,"hash":"hb2","items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-095500-d004.md","parent":"notes","kind":"note","id":"d004","dir":true,"draft":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true,"draft":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=3 notes=15 disk-error=none
+
+# --- a draft of a note in a folder, then trash of that folder ------------
+# The draft request is sent first; the trash is sent second.
+
+person edit_note {"key":"notes/Folder/20261015-091100-d00c.md"}
+expect sent disk open_note as $open12
+disk {"id":"$open12","ok":true,"key":"notes/Folder/20261015-091100-d00c.md","read_only":false,"hash":"hc","text":"# DC\n"}
+expect pending=0
+
+request disk write_draft {"key":"notes/Folder/20261015-091100-d00c.md","revision":1,"hash":"hc","text":"# DC edited\n"}
+expect sent disk write_draft as $draftC
+person trash {"key":"notes/Folder"}
+expect sent disk trash as $trashFolder
+
+disk {"id":"$draftC","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/Folder","parent":"notes","kind":"folder","container":true,"id":"f0f0"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-095500-d004.md","parent":"notes","kind":"note","id":"d004","dir":true,"draft":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true,"draft":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"notes/Folder/20261015-091100-d00c.md","parent":"notes/Folder","kind":"note","id":"d00c","dir":true,"draft":true},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect drafts=4 disk-error=none
+
+disk {"id":"$trashFolder","ok":true,"key":"trash/Folder","moved":[{"from":"notes/Folder","to":"trash/Folder"},{"from":"notes/Folder/20261015-091100-d00c.md","to":"trash/Folder/20261015-091100-d00c.md"}],"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"trash/Folder","parent":"trash","kind":"folder","container":true,"id":"f0f0","trashed":"20261015-093000"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-095500-d004.md","parent":"notes","kind":"note","id":"d004","dir":true,"draft":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true,"draft":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"trash/Folder/20261015-091100-d00c.md","parent":"trash/Folder","kind":"note","id":"d00c","dir":true,"draft":true,"trashed":"20261015-093000"},{"key":"notes/20261015-091200-d00d.md","parent":"notes","kind":"note","id":"d00d","dir":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}]}
+expect notes=14 trash=2 gone=0 drafts=4 disk-error=none
+# The app's own trash closes the open note below the trashed folder
+# at once, through its own reply's moves; a hand trash found by a
+# scan leaves it open.
+expect open=notes/20261015-090100-d002.md,notes/20261015-090600-d007.md,notes/20261015-090700-d008.md,notes/20261015-090800-d009.md,notes/20261015-090900-d00a.md,notes/20261015-091000-d00b.md,notes/20261015-095500-d004.md,notes/Other/20261015-090200-d003.md
+
+# --- a gone note's draft, refused not_found -------------------------------
+
+person edit_note {"key":"notes/20261015-091200-d00d.md"}
+expect sent disk open_note as $open13
+disk {"id":"$open13","ok":true,"key":"notes/20261015-091200-d00d.md","read_only":false,"hash":"hd","text":"# DD\n"}
+expect pending=0
+
+system notes_scan_timer
+expect sent disk scan as $scanGone
+disk {"id":"$scanGone","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"trash/Folder","parent":"trash","kind":"folder","container":true,"id":"f0f0","trashed":"20261015-093000"},{"key":"notes/Other","parent":"notes","kind":"folder","container":true,"id":"o1o1"},{"key":"notes/20261015-090000-d001.md","parent":"notes","kind":"note","id":"d001","dir":true},{"key":"notes/20261015-090100-d002.md","parent":"notes","kind":"note","id":"d002","dir":true},{"key":"notes/Other/20261015-090200-d003.md","parent":"notes/Other","kind":"note","id":"d003","dir":true,"draft":true},{"key":"notes/20261015-095500-d004.md","parent":"notes","kind":"note","id":"d004","dir":true,"draft":true},{"key":"notes/20261015-090400-d005.md","parent":"notes","kind":"note","id":"d005","dir":true},{"key":"notes/20261015-090500-d006.md","parent":"notes","kind":"note","id":"d006","dir":true,"draft":true},{"key":"notes/20261015-090600-d007.md","parent":"notes","kind":"note","id":"d007","dir":true},{"key":"notes/20261015-090700-d008.md","parent":"notes","kind":"note","id":"d008","dir":true},{"key":"notes/20261015-090800-d009.md","parent":"notes","kind":"note","id":"d009","dir":true},{"key":"notes/20261015-090900-d00a.md","parent":"notes","kind":"note","id":"d00a","dir":true},{"key":"notes/20261015-091000-d00b.md","parent":"notes","kind":"note","id":"d00b","dir":true},{"key":"trash/Folder/20261015-091100-d00c.md","parent":"trash/Folder","kind":"note","id":"d00c","dir":true,"draft":true,"trashed":"20261015-093000"},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}],"garbage":{}}
+expect notes=13 gone=1 drafts=4
+
+request disk write_draft {"key":"notes/20261015-091200-d00d.md","revision":1,"hash":"hd","text":"# DD edited\n"}
+expect sent disk write_draft as $draftGone
+disk {"id":"$draftGone","ok":false,"error":"not_found"}
+expect disk-error=not_found gone=1 drafts=4
+
+# --- drafts out when the messenger opens ----------------------------------
+# The settings of this keeper life: idle action soft-lock, panic action
+# safe-lock, PIN validity 0.
+
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+
+person edit_note {"key":"notes/20261015-091300-d00e.md"}
+expect sent disk open_note as $open15
+disk {"id":"$open15","ok":true,"key":"notes/20261015-091300-d00e.md","read_only":false,"hash":"he","text":"# DE\n"}
+expect pending=0
+
+system arm_keys
+request disk write_draft {"key":"notes/20261015-091300-d00e.md","revision":1,"hash":"he","text":"# DE edited\n"}
+expect sent disk write_draft as $draftMsg
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pin1
+keeper {"id":"$pin1","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlock1
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$unlock1","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+
+expect screen=messenger mode=unlocked notes=0 trash=0 gone=0 open=none active=none loading=none pending=0
+
+# The late draft reply changes nothing.
+disk {"id":"$draftMsg","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261015-091300-d00e.md","parent":"notes","kind":"note","id":"d00e","dir":true,"draft":true}]}
+expect notes=0 open=none
+
+# --- File, Quit with a draft out, the last action of the file -------------
+# Idle locks to soft-lock; the cover is drawn again and its notes start
+# fresh, with only one note left for this check.
+
+system idle_timer
+expect sent keeper idle as $idleBack screen=cover
+keeper {"event":"mode_changed","mode":"soft-lock","reason":"idle"}
+keeper {"id":"$idleBack","ok":true,"mode":"soft-lock"}
+expect screen=cover mode=soft-lock
+
+system notes_start
+expect sent disk scan as $scanFresh
+disk {"id":"$scanFresh","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true}],"garbage":{}}
+expect notes=1 gone=0 open=none pending=0
+
+person edit_note {"key":"notes/20261015-091400-d00f.md"}
+expect sent disk open_note as $open16
+disk {"id":"$open16","ok":true,"key":"notes/20261015-091400-d00f.md","read_only":false,"hash":"hf","text":"# DF\n"}
+expect pending=0
+
+request disk write_draft {"key":"notes/20261015-091400-d00f.md","revision":1,"hash":"hf","text":"# DF edited\n"}
+expect sent disk write_draft as $draftFile
+
+person file_quit
+expect screen=cover
+expect sent keeper lock as $lockExit screen=cover
+keeper {"event":"mode_changed","mode":"hard-lock","reason":"person"}
+keeper {"id":"$lockExit","ok":true,"mode":"hard-lock"}
+expect screen=cover mode=hard-lock pending=1
+
+# The draft's reply may still come after Quit.
+disk {"id":"$draftFile","ok":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261015-091400-d00f.md","parent":"notes","kind":"note","id":"d00f","dir":true,"draft":true}]}
+expect drafts=1 disk-error=none pending=0

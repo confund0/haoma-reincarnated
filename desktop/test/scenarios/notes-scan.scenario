@@ -1,0 +1,217 @@
+# The scan of the cover's notes. The timer sends a scan; its reply
+# carries the whole tree when anything changed. Every item names its
+# parent; the two roots, notes and trash, are items with no parent. The
+# store follows the disk: notes, folders, Imported, the trash, items
+# gone from disk, a note and a folder moved by hand, a note copied by
+# hand, and garbage. A failed scan marks nothing gone. The count of
+# changes of the tree rises only when the items change. No keeper line:
+# the cover's notes work before the keeper runs.
+
+expect notes=0 imported=0 gone=0 trash=0 garbage=0 drafts=0 read-only=0 open=none active=none disk-error=none pending=0 tree-rev=0
+
+# The cover is drawn: the first scan. It finds a note at the top
+# level, a folder with a note, an imported note, a note in the trash,
+# and one hidden file.
+system notes_start
+expect sent disk scan as $scan1
+expect pending=1 tree-rev=0
+
+# The timer again while the scan waits: no second scan.
+system notes_scan_timer
+expect nothing-sent
+
+disk {"id":"$scan1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1","sortby":"name","order":"asc"},{"key":"notes/20261012-221501-b7c1/20261013-080102-0c4e.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261013-080102-0c4e","dir":true,"draft":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true}],"garbage":{"hidden":1,"symlink":0}}
+expect notes=2 imported=1 gone=0 trash=1 garbage=1 drafts=1 pending=0 tree-rev=1
+expect sort=notes/20261012-221501-b7c1:name:asc
+
+# A folder with no sort in its marker: modified, descending. The roots
+# are folders like any other.
+expect sort=notes:modified:desc
+expect sort=trash:modified:desc
+
+# A scan that found nothing: the store stays, the garbage count too.
+system notes_scan_timer
+expect sent disk scan as $scan2
+disk {"id":"$scan2","ok":true,"changed":false}
+expect notes=2 imported=1 gone=0 trash=1 garbage=1 drafts=1 pending=0 tree-rev=1
+
+# A note deleted by hand: it stays in the tree as gone.
+system notes_scan_timer
+expect sent disk scan as $scan3
+disk {"id":"$scan3","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1","sortby":"name","order":"asc"},{"key":"notes/shopping.md","parent":"notes","kind":"imported"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true}],"garbage":{"hidden":1,"symlink":0}}
+expect notes=1 gone=1 drafts=0 tree-rev=2
+
+# It comes back: not gone any more.
+system notes_scan_timer
+expect sent disk scan as $scan4
+disk {"id":"$scan4","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1","sortby":"name","order":"asc"},{"key":"notes/20261012-221501-b7c1/20261013-080102-0c4e.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true}],"garbage":{"hidden":1,"symlink":0}}
+expect notes=2 gone=0 tree-rev=3
+
+# A note moved by hand into the folder: its id shows up in exactly one
+# new key, so it is shown there, not as gone.
+system notes_scan_timer
+expect sent disk scan as $scan5
+disk {"id":"$scan5","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1","sortby":"name","order":"asc"},{"key":"notes/20261012-221501-b7c1/20261012-221430-a3f9.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1/20261013-080102-0c4e.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true}],"garbage":{"hidden":1,"symlink":0}}
+expect notes=2 gone=0 tree-rev=4
+
+# A note copied by hand: the same id in two places, both normal notes.
+system notes_scan_timer
+expect sent disk scan as $scan6
+disk {"id":"$scan6","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221430-a3f9.md","parent":"notes","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1","sortby":"name","order":"asc"},{"key":"notes/20261012-221501-b7c1/20261012-221430-a3f9.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1/20261013-080102-0c4e.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true}],"garbage":{"hidden":1,"symlink":0}}
+expect notes=3 gone=0 tree-rev=5
+
+# One copy deleted by hand while the other stays: the id is not in a
+# new key, so the deleted one is gone.
+system notes_scan_timer
+expect sent disk scan as $scan7
+disk {"id":"$scan7","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1","sortby":"name","order":"asc"},{"key":"notes/20261012-221501-b7c1/20261012-221430-a3f9.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1/20261013-080102-0c4e.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true}],"garbage":{"hidden":1,"symlink":0}}
+expect notes=2 gone=1 tree-rev=6
+
+# The person removes the gone item from the list. Nothing is sent.
+person remove_gone {"key":"notes/20261012-221430-a3f9.md"}
+expect gone=0 notes=2 tree-rev=7
+expect nothing-sent
+
+# A key that is not gone: nothing changes.
+person remove_gone {"key":"notes/shopping.md"}
+expect gone=0 imported=1 tree-rev=7
+expect nothing-sent
+
+# The garbage changes: two hidden files and a symbolic link. The items
+# do not change, so the count of changes of the tree stays.
+system notes_scan_timer
+expect sent disk scan as $scan8
+disk {"id":"$scan8","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261012-221501-b7c1","parent":"notes","kind":"folder","container":true,"id":"20261012-221501-b7c1","sortby":"name","order":"asc"},{"key":"notes/20261012-221501-b7c1/20261012-221430-a3f9.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"notes/20261012-221501-b7c1/20261013-080102-0c4e.md","parent":"notes/20261012-221501-b7c1","kind":"note","id":"20261013-080102-0c4e","dir":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true}],"garbage":{"hidden":2,"symlink":1}}
+expect garbage=3 gone=0 tree-rev=7
+
+# A failed scan (the notes folder cannot be read): nothing is marked
+# gone, the tree stays, the code is kept.
+system notes_scan_timer
+expect sent disk scan as $scan9
+disk {"id":"$scan9","ok":false,"error":"io"}
+expect notes=2 imported=1 gone=0 trash=1 garbage=3 disk-error=io pending=0 tree-rev=7
+
+# The next ok scan clears the code.
+system notes_scan_timer
+expect sent disk scan as $scan10
+disk {"id":"$scan10","ok":true,"changed":false}
+expect disk-error=none notes=2 tree-rev=7
+
+# The folder moved by hand into the trash, with its notes: each id is
+# gone from one key and in exactly one new key, so nothing is gone.
+system notes_scan_timer
+expect sent disk scan as $scan11
+disk {"id":"$scan11","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/shopping.md","parent":"notes","kind":"imported"},{"key":"trash/20261011-120000-9e01.md","parent":"trash","kind":"note","id":"20261011-120000-9e01","dir":true},{"key":"trash/20261012-221501-b7c1","parent":"trash","kind":"folder","container":true,"id":"20261012-221501-b7c1","sortby":"name","order":"asc"},{"key":"trash/20261012-221501-b7c1/20261012-221430-a3f9.md","parent":"trash/20261012-221501-b7c1","kind":"note","id":"20261012-221430-a3f9","dir":true},{"key":"trash/20261012-221501-b7c1/20261013-080102-0c4e.md","parent":"trash/20261012-221501-b7c1","kind":"note","id":"20261013-080102-0c4e","dir":true}],"garbage":{"hidden":2,"symlink":1}}
+expect notes=0 imported=1 trash=4 gone=0 tree-rev=8
+expect sort=trash/20261012-221501-b7c1:name:asc
+
+# Everything deleted by hand: every item is gone, nothing counts as a
+# note, the two roots stay.
+system notes_scan_timer
+expect sent disk scan as $scan12
+disk {"id":"$scan12","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true}],"garbage":{}}
+expect notes=0 imported=0 trash=0 gone=5 garbage=0 pending=0 tree-rev=9
+
+# A gone folder removed from the list takes the gone items below it.
+person remove_gone {"key":"trash/20261012-221501-b7c1"}
+expect gone=2 tree-rev=10
+expect nothing-sent
+
+# The cover is drawn again while its notes run: no scan goes out and
+# the tree, gone items included, stays.
+system notes_start
+expect nothing-sent
+expect notes=0 gone=2 pending=0 tree-rev=10
+
+# --- diskChanges: a note changed outside the app ------------------------
+
+system notes_scan_timer
+expect sent disk scan as $scanNew
+disk {"id":"$scanNew","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-090000-f001.md","parent":"notes","kind":"note","id":"20261014-090000-f001","dir":true},{"key":"notes/20261014-091000-f002.md","parent":"notes","kind":"note","id":"20261014-091000-f002","dir":true}],"garbage":{}}
+expect notes=2 gone=2 tree-rev=11
+
+person edit_note {"key":"notes/20261014-090000-f001.md"}
+expect sent disk open_note as $openF1
+disk {"id":"$openF1","ok":true,"key":"notes/20261014-090000-f001.md","read_only":false,"hash":"hf1","text":"# F1\n"}
+expect open=notes/20261014-090000-f001.md loading=none
+
+# A second note is still loading: its open has no reply yet.
+person edit_note {"key":"notes/20261014-091000-f002.md"}
+expect sent disk open_note as $openF2
+expect disk-changes=notes/20261014-091000-f002.md:0 loading=notes/20261014-091000-f002.md
+
+# A changed scan whose `edited` names both notes: the open, loaded one
+# counts; the loading one, with no open reply yet, does not.
+system notes_scan_timer
+expect sent disk scan as $scanEdit1
+disk {"id":"$scanEdit1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-090000-f001.md","parent":"notes","kind":"note","id":"20261014-090000-f001","dir":true},{"key":"notes/20261014-091000-f002.md","parent":"notes","kind":"note","id":"20261014-091000-f002","dir":true}],"garbage":{},"edited":["notes/20261014-090000-f001.md","notes/20261014-091000-f002.md"]}
+expect disk-changes=notes/20261014-090000-f001.md:1 disk-changes=notes/20261014-091000-f002.md:0
+
+disk {"id":"$openF2","ok":true,"key":"notes/20261014-091000-f002.md","read_only":false,"hash":"hf2","text":"# F2\n"}
+expect loading=none
+
+# A second scan with the same open note in `edited` again: it rises again.
+system notes_scan_timer
+expect sent disk scan as $scanEdit2
+disk {"id":"$scanEdit2","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-090000-f001.md","parent":"notes","kind":"note","id":"20261014-090000-f001","dir":true},{"key":"notes/20261014-091000-f002.md","parent":"notes","kind":"note","id":"20261014-091000-f002","dir":true}],"garbage":{},"edited":["notes/20261014-090000-f001.md"]}
+expect disk-changes=notes/20261014-090000-f001.md:2
+
+# A closed note named in `edited`: nothing, it is not open.
+person close_note {"key":"notes/20261014-091000-f002.md"}
+expect nothing-sent
+expect open=notes/20261014-090000-f001.md
+system notes_scan_timer
+expect sent disk scan as $scanEdit3
+disk {"id":"$scanEdit3","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-090000-f001.md","parent":"notes","kind":"note","id":"20261014-090000-f001","dir":true},{"key":"notes/20261014-091000-f002.md","parent":"notes","kind":"note","id":"20261014-091000-f002","dir":true}],"garbage":{},"edited":["notes/20261014-091000-f002.md"]}
+expect disk-changes=notes/20261014-090000-f001.md:2 open=notes/20261014-090000-f001.md
+
+# The open note marked gone by a scan, then a scan that has it again:
+# diskChanges rises for the note coming back.
+system notes_scan_timer
+expect sent disk scan as $scanGoneF1
+disk {"id":"$scanGoneF1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-091000-f002.md","parent":"notes","kind":"note","id":"20261014-091000-f002","dir":true}],"garbage":{}}
+expect gone=3 disk-changes=notes/20261014-090000-f001.md:2
+
+system notes_scan_timer
+expect sent disk scan as $scanBackF1
+disk {"id":"$scanBackF1","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-090000-f001.md","parent":"notes","kind":"note","id":"20261014-090000-f001","dir":true},{"key":"notes/20261014-091000-f002.md","parent":"notes","kind":"note","id":"20261014-091000-f002","dir":true}],"garbage":{}}
+expect gone=2 disk-changes=notes/20261014-090000-f001.md:3
+
+# --- A hand trash a scan finds, of an open loaded note -------------------
+# The open note is not closed by the move itself: it
+# stays open, at its new key under trash/. The screen (window_test)
+# decides whether the tab then closes, from Modified(), which the
+# store does not keep.
+
+system notes_scan_timer
+expect sent disk scan as $scanTrashHand
+disk {"id":"$scanTrashHand","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-091000-f002.md","parent":"notes","kind":"note","id":"20261014-091000-f002","dir":true},{"key":"trash/20261014-090000-f001.md","parent":"trash","kind":"note","id":"20261014-090000-f001","dir":true}],"garbage":{}}
+expect notes=1 trash=1 gone=2 open=trash/20261014-090000-f001.md
+
+# A second hand move, this one out of the trash entirely (hand-deleted
+# for good): the open note is marked gone at its trash key, like any
+# other gone note, and stays open the same way.
+system notes_scan_timer
+expect sent disk scan as $scanTrashGone
+disk {"id":"$scanTrashGone","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true},{"key":"notes/20261014-091000-f002.md","parent":"notes","kind":"note","id":"20261014-091000-f002","dir":true}],"garbage":{}}
+expect notes=1 trash=0 gone=3 open=trash/20261014-090000-f001.md
+
+# A scan reply after the messenger opened: dropped, changes nothing.
+keeper {"event":"started","first_run":false,"vault_exists":true,"mode":"hard-lock"}
+system notes_scan_timer
+expect sent disk scan as $scanLate
+system arm_keys
+person submit_unlock_pin
+request keeper check_pin {"pin":"0000"}
+expect sent keeper check_pin as $pinLate
+keeper {"id":"$pinLate","ok":true,"match":true}
+person submit_passphrase
+request keeper unlock {"passphrase":"right"}
+expect sent keeper unlock as $unlockLate
+keeper {"event":"mode_changed","mode":"unlocked","reason":"person"}
+expect sent keeper read_settings as $read1
+keeper {"id":"$unlockLate","ok":true,"api_addr":"127.0.0.1:4100","cert_path":"frontend/cert.pem","token_path":"frontend/token"}
+keeper {"id":"$read1","ok":true,"pin_set":true,"fields":{"threat_profile":"","show_login_form":false,"say_passphrase_is_default":false,"idle_action":"soft-lock","idle_timeout_seconds":300,"pin_validity_sec":0,"panic_action":"safe-lock","notifications_on_lock":false,"rotation_interval_sec":0,"notify_shell_enabled":false,"notify_show_sender":false,"notify_show_body":false,"notify_persist_until_open":false,"notify_deep_link":false,"show_failed_destroy_attempts":false,"default_save_dir":"","default_attach_start_dir":""}}
+expect screen=messenger mode=unlocked notes=0 open=none pending=0
+disk {"id":"$scanLate","ok":true,"changed":true,"items":[{"key":"notes","kind":"folder","container":true},{"key":"trash","kind":"folder","container":true}],"garbage":{}}
+expect notes=0 open=none

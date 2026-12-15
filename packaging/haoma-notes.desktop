@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Comment=Write and keep notes
+Exec=haoma-notes
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;

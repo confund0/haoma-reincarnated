@@ -1,0 +1,51 @@
+#!/bin/sh
+# fn prints one C++ function of a desktop source file, with line
+# numbers, so a reader gets 40 lines instead of a 300-line range.
+#
+#   desktop/tools/fn <file> <name>   the definition of <name> (for example
+#                                    NotesPane::SaveAsShown or SaveAsShown)
+#   desktop/tools/fn -l <file>       every function defined at column 0,
+#                                    one per line: <line> <head>
+#
+# A definition starts at a line at column 0 that holds "<name>(" and
+# does not end in ";", and ends at the first "}" at column 0 after it.
+# The comment block right above it is printed too. Only definitions at
+# column 0 are found: functions inside a class body (headers, inline)
+# are not; read those with grep -n and a short range.
+
+set -eu
+
+if [ "$#" -eq 2 ] && [ "$1" = "-l" ]; then
+    awk '/^[A-Za-z~][^;]*[A-Za-z0-9_~]\(/ && !/;[[:space:]]*$/ && !/^(if|for|while|switch|return)/ {
+        line = $0; sub(/[[:space:]]*\{[[:space:]]*$/, "", line); printf "%d %s\n", NR, line }' "$2"
+    exit 0
+fi
+if [ "$#" -ne 2 ]; then
+    echo "usage: fn <file> <name> | fn -l <file>" >&2
+    exit 2
+fi
+
+awk -v name="$2" '
+    BEGIN { found = 0; n = 0 }
+    found == 0 {
+        if ($0 ~ /^\/\//) { comment[n++] = sprintf("%6d  %s", NR, $0); next }
+        if (index($0, name "(") > 0 && $0 ~ /^[A-Za-z~]/ && $0 !~ /;[[:space:]]*$/) {
+            pos = index($0, name "(")
+            before = pos > 1 ? substr($0, pos - 1, 1) : " "
+            if (before ~ /[ :*&]/ || pos == 1) {
+                for (i = 0; i < n; i++) print comment[i]
+                found = 1
+                printf "%6d  %s\n", NR, $0
+                if ($0 ~ /^\}/) exit 0
+                next
+            }
+        }
+        n = 0
+        next
+    }
+    found == 1 {
+        printf "%6d  %s\n", NR, $0
+        if ($0 ~ /^\}/) exit 0
+    }
+    END { if (found == 0) { print "fn: no definition of " name " found" > "/dev/stderr"; exit 1 } }
+' "$1"
